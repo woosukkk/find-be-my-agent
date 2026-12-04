@@ -76,3 +76,11 @@ def test_find_as_of_pins_the_day(monkeypatch):
     monkeypatch.setenv("FIND_AS_OF", AS_OF)
     assert server.search(as_of="2027-01-01", category="contest") == server.search(category="contest")
     assert server.search(category="contest")  # 심사 날짜가 흘러도 기준일 공고가 보인다
+
+
+def test_recommend_finds_and_judges_in_one_call():
+    out = server.recommend(profile={**ME, "age": 30}, category="contest", as_of=AS_OF)
+    verdicts = [c["verdict"] for c in out["items"]]
+    assert out["as_of"] == AS_OF and sum(out["counts"].values()) == len(verdicts)
+    assert verdicts == sorted(verdicts, key=server._ORDER.get)  # 가능 → 확인 필요 → 불가
+    assert next(c for c in out["items"] if c["id"] == "lg-aimers-10")["verdict"] == "불가"

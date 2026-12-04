@@ -59,13 +59,13 @@ def _me_text(me: dict | None) -> str:
     return "\n".join(f"[{k}]\n{v}" for k, v in parts if v.strip())
 
 
-def assist(card: dict, kind: str, message: str = "", history=(), client=None, me: dict | None = None) -> dict:
+def assist(card: dict, kind: str, message: str = "", history=(), client=None, me: dict | None = None, today: str = "") -> dict:
     if kind not in KINDS:
         raise ValueError(f"kind는 {', '.join(KINDS)} 중 하나")
     if client is None:
         return _rules(card, kind)
     role = _ROLE.get(card.get("category"), "관심 분야")
-    mine = _me_text(me)
+    mine = _me_text(me) + (f"\n[오늘]\n{today} — 이 날짜보다 앞선 날에는 할 일을 넣지 않는다" if today else "")
     system = (
         f"너는 '피니드'의 {role} 도우미다. 사용자는 아래 항목을 진행하기로 했다(학생이라고 가정하지 않는다). "
         "판정 결과(가능·확인 필요·불가)와 일정 경고는 이미 규칙으로 계산된 사실이니 바꾸지 말고 그대로 근거로 쓴다. "

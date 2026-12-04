@@ -82,6 +82,23 @@ def check(profile: dict, ids: list[str], as_of: str = "") -> list[dict]:
     return [_judge(profile, by_id[i], as_of) if i in by_id else {"id": i, "error": f"{as_of} 스냅샷에 없는 항목"} for i in ids]
 
 
+_ORDER = {"가능": 0, "확인 필요": 1, "불가": 2}
+
+
+@mcp.tool()
+def recommend(profile: dict | None = None, category: str | None = None, query: str | None = None, as_of: str = "") -> dict:
+    """찾기와 판정을 한 번에. 마감이 안 지난 항목을 찾아 내 조건으로 판정하고 가능 → 확인 필요 → 불가 순(같으면 마감순)으로 돌려준다.
+
+    "내가 낼 수 있는 공모전", "지원 가능한 인턴", "쓸 만한 개발 도구 소식"처럼 찾고 따지는 질문은 이 도구 하나로 끝난다.
+    profile은 check와 같은 모양이고 모르는 칸은 빼면 된다(그 조건은 '확인 필요'). category: job | contest | tech (없으면 전체).
+    query: 공백으로 나눈 단어가 모두 들어간 항목만. 결과: {as_of(기준일), counts, items[check 결과와 같은 모양]}.
+    """
+    as_of = _day(as_of)
+    ids = [p["id"] for p in search(as_of, category, query)]
+    items = sorted(check(profile or {}, ids, as_of), key=lambda c: _ORDER.get(c.get("verdict"), 3))  # 안정 정렬이라 마감순 유지
+    return {"as_of": as_of, "counts": {v: sum(c.get("verdict") == v for c in items) for v in _ORDER}, "items": items}
+
+
 def _judge(profile: dict, p: dict, as_of: str) -> dict:
     judge = check_applicability if _JUDGE.get(p["category"]) == "applicability" else check_eligibility
     return {**{k: p.get(k) for k in _BRIEF}, **judge(profile, p), "conflicts": check_conflicts(profile, [p], as_of)}
@@ -115,7 +132,7 @@ def assist(card: dict, kind: str, message: str = "", history: list[dict] | None 
     chat은 message와 history([{role, content}])로 이어지는 대화. Claude가 없으면 규칙 체크리스트로 답한다.
     me는 그때만 쓰는 나의 제약·기준 {busy, facts, notes, criteria} — 바쁜 기간은 피해서 짠다. 저장하지 않는다.
     """
-    return _assist(card, kind, message=message, history=history or (), client=default_client(), me=me)
+    return _assist(card, kind, message=message, history=history or (), client=default_client(), me=me, today=_day())
 
 
 @mcp.tool()
