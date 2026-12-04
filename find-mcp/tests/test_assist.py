@@ -1,0 +1,67 @@
+"""세션 도우미: 규칙 체크리스트는 늘 같고, Claude가 있으면 Claude 답, 실패하면 규칙으로."""
+from types import SimpleNamespace
+
+from find.assist import assist, checklist
+
+CARD = {
+    "category": "contest", "title": "Be My Agent", "url": "https://example.com/c",
+    "deadline_text": "12/11(금) 15:00",
+    "reasons": [
+        {"rule": "age", "ok": True, "text": "나이 조건 19세 이상, 내 나이 23세"},
+        {"rule": "other", "ok": None, "text": "직접 확인: 다른 공모전 출품작 불가"},
+        {"rule": "team", "ok": False, "text": "3인 이상 팀 필수, 혼자 참가라 불가"},
+    ],
+    "conflicts": [{"kind": "deadline_before_busy", "text": "Be My Agent: 마감 12/13이 기말고사 시작 직전"}],
+}
+
+
+def test_checklist_lists_deadline_conflicts_checks_and_link():
+    assert checklist(CARD) == [
+        "마감: 12/11(금) 15:00",
+        "일정: Be My Agent: 마감 12/13이 기말고사 시작 직전",
+        "주의: 3인 이상 팀 필수, 혼자 참가라 불가",
+        "확인: 직접 확인: 다른 공모전 출품작 불가",
+        "원문 확인: https://example.com/c",
+    ]
+
+
+def test_rules_checklist_answer_is_stable():
+    a = assist(CARD, "checklist")
+    assert a == assist(CARD, "checklist")
+    assert a["source"] == "rules" and a["text"].startswith("할 일 체크리스트")
+
+
+def test_rules_ideas_says_claude_needed_and_keeps_checklist():
+    a = assist(CARD, "ideas")
+    assert "Claude" in a["text"] and "마감: 12/11(금) 15:00" in a["text"]
+
+
+class FakeClaude:
+    def __init__(self, text="아이디어 1 ...", error=None, stop_reason="end_turn"):
+        self.text, self.error, self.stop_reason, self.calls = text, error, stop_reason, []
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
+
+    def _create(self, **kw):
+        self.calls.append(kw)
+        if self.error:
+            raise self.error
+        return SimpleNamespace(content=[SimpleNamespace(type="text", text=self.text)], stop_reason=self.stop_reason)
+
+
+def test_ideas_with_claude_asks_for_five_ideas():
+    fake = FakeClaude()
+    a = assist(CARD, "ideas", client=fake)
+    assert a == {"text": "아이디어 1 ...", "source": "llm"}
+    assert "5개" in fake.calls[0]["system"] and fake.calls[0]["model"] == "claude-opus-5-5"
+
+
+def test_chat_passes_history_and_message():
+    fake = FakeClaude("답")
+    assist(CARD, "chat", message="이거 혼자 할 수 있어?", history=[{"role": "user", "content": "안녕"}, {"role": "assistant", "content": "네"}], client=fake)
+    msgs = fake.calls[0]["messages"]
+    assert [m["role"] for m in msgs] == ["user", "assistant", "user"] and msgs[-1]["content"] == "이거 혼자 할 수 있어?"
+
+
+def test_claude_failure_falls_back_to_rules():
+    assert assist(CARD, "chat", message="?", client=FakeClaude(error=RuntimeError("x")))["source"] == "rules"
+    assert assist(CARD, "ideas", client=FakeClaude(stop_reason="refusal"))["source"] == "rules"

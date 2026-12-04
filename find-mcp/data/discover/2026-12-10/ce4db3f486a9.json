@@ -1,0 +1,60 @@
+{
+ "query": "해외 교환학생",
+ "sources": [
+  "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=list&article.offset=0",
+  "https://pr.sejong.ac.kr/news/today/sejong-prism.do"
+ ],
+ "as_of": "2026-12-10",
+ "items": [
+  {
+   "id": "web-d6d22b5936",
+   "category": "해외 교환학생",
+   "title": "아웃바운드 교환학생 프로그램 확대를 위한 재학생 의견 조사",
+   "org": "세종대 대외협력과",
+   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897442&article.offset=0&articleLimit=10",
+   "deadline": "2026-12-16T23:59:00+09:00",
+   "deadline_text": "2026.12.02~12.16 (마감 시각 확인 못 함)",
+   "summary": "아웃바운드 교환학생 프로그램 확대를 위한 재학생 대상 구글 설문(지원서 아님). 연락처를 남기면 추첨으로 30명에게 맥세이프 보조배터리 증정. 설문 참여는 교환학생 선발에 영향 없음.",
+   "tags": [
+    "설문",
+    "교환학생",
+    "경품"
+   ],
+   "eligibility": {
+    "students_only": true,
+    "other": [
+     "재학 중인 학부생 누구나"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-eb5d16bdaf",
+   "category": "해외 교환학생",
+   "title": "2027학년도 가을학기 아웃바운드 교환학생 1차 모집 (마감, 2차 모집 예정)",
+   "org": "세종대 대외협력과",
+   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=895517&article.offset=0&articleLimit=10",
+   "deadline": null,
+   "deadline_text": null,
+   "summary": "1차 모집은 이미 종료되어 가배정 결과(2026-11-30)까지 발표됨. 자리가 남은 대학이 있어 2차 모집에 다시 지원하라고 안내하며, 1차 결과는 2차 선발에 영향 없음. 2차 모집 일정은 미공지. 문의: exchange@sejong.ac.kr",
+   "tags": [
+    "교환학생",
+    "아웃바운드",
+    "2027 가을학기",
+    "2차 모집 대기"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  }
+ ],
+ "found_sources": [
+  "https://www.sejong.ac.kr/kor/intro/notice5.do",
+  "https://www.sejong.ac.kr/kor/intro/notice7.do"
+ ]
+}

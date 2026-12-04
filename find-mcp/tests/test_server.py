@@ -1,0 +1,72 @@
+import json
+
+import pytest
+
+from find import server
+
+AS_OF = "2026-12-10"
+ME = {
+    "age": 23, "student": True, "grade": 3, "major": "소프트웨어학과", "solo": True,
+    "busy": [{"name": "기말고사", "start": "2026-12-15", "end": "2026-12-21"}],
+    "env": {"os": "windows", "runtimes": ["python", "node", "git", "claude-code"], "free_only": True},
+}
+
+
+def test_lists_three_builtin_categories():
+    assert [c["id"] for c in server.list_categories()] == ["job", "contest", "tech"]
+
+
+def test_search_contests_by_deadline():
+    got = [p["id"] for p in server.search(as_of=AS_OF, category="contest")]
+    assert got[:3] == ["be-my-agent-2026", "sjcu-ai-service-dev-contest-2026-2", "hackon-ai-game-hackathon-2026"]
+    assert len(got) == 9
+
+
+def test_search_by_keyword_across_categories():
+    got = {p["category"] for p in server.search(as_of=AS_OF, query="mcp")}
+    assert got == {"contest", "tech"}
+
+
+def test_check_job_combines_eligibility_and_conflicts():
+    [card] = server.check(profile=ME, ids=["counterpoint-backend-data-intern"], as_of=AS_OF)
+    assert card["verdict"] == "확인 필요"  # 재학생 지원 가능 여부는 사람이 확인
+    assert [c["kind"] for c in card["conflicts"]] == ["deadline_in_busy"]
+
+
+def test_check_rejects_over_age_profile():
+    [card] = server.check(profile={**ME, "age": 30}, ids=["lg-aimers-10"], as_of=AS_OF)
+    assert card["verdict"] == "불가"
+
+
+def test_check_tech_uses_applicability():
+    [card] = server.check(profile=ME, ids=["tech-superpowers"], as_of=AS_OF)
+    assert card["verdict"] == "가능" and card["category"] == "tech"
+
+
+def test_check_unknown_id_reports_error():
+    [card] = server.check(profile=ME, ids=["no-such-id"], as_of=AS_OF)
+    assert "error" in card
+
+
+def test_check_is_repeatable():
+    ids = ["be-my-agent-2026", "lg-aimers-10", "tech-scrapling"]
+    assert server.check(ME, ids, AS_OF) == server.check(ME, ids, AS_OF)
+
+
+def test_export_ics_only_for_given_ids():
+    ics = server.export_ics(ids=["be-my-agent-2026", "tech-scrapling"], as_of=AS_OF)
+    assert ics.count("BEGIN:VEVENT") == 1 and "UID:be-my-agent-2026@find" in ics
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+@pytest.mark.anyio
+async def test_tools_are_callable_over_mcp():
+    names = {t.name for t in await server.mcp.list_tools()}
+    assert {"list_categories", "search", "check", "export_ics"} <= names
+    res = await server.mcp.call_tool("search", {"as_of": AS_OF, "category": "tech", "query": "python"})
+    assert not res.is_error
+    assert "tech-scrapling" in json.dumps(res.model_dump(), ensure_ascii=False)

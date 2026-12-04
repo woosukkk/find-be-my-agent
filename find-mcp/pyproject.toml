@@ -1,0 +1,13 @@
+[project]
+name = "find-mcp"
+version = "0.1.0"
+description = "핀드(find) — 공고·소식을 모아 내 조건으로 판정하고 정리하는 MCP 서버"
+requires-python = ">=3.11"
+dependencies = ["mcp[cli]>=2.3", "anthropic>=2.14"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

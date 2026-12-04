@@ -1,0 +1,11 @@
+{
+  "name": "피니드",
+  "short_name": "피니드",
+  "description": "공고·소식을 모아 내 조건으로 판정하고 정리해 주는 에이전트",
+  "start_url": "/",
+  "display": "standalone",
+  "lang": "ko",
+  "background_color": "#15120E",
+  "theme_color": "#15120E",
+  "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}

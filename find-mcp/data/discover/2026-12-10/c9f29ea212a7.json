@@ -1,0 +1,47 @@
+{
+ "query": "해외 교환학생",
+ "sources": [],
+ "as_of": "2026-12-10",
+ "items": [
+  {
+   "id": "web-91471bbe84",
+   "category": "해외 교환학생",
+   "title": "2027 가을학기 아웃바운드 교환학생 모집 공고 — 2차 모집",
+   "org": "세종대학교 대외협력과",
+   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=894136",
+   "deadline": "2026-12-24T18:00:00+09:00",
+   "deadline_text": "2026. 12. 14. (월) (오전 9시) ~ 12. 24. (목) (오후 6시), 온라인 접수",
+   "summary": "세종대학교 2027 가을학기 아웃바운드 교환학생 2차 모집. 온라인 접수 후 2027.01.04~01.06 ZOOM 온라인 면접, 2027.01.08 합격자 발표. 남은 파견교 명단·인원·어학 기준은 첨부 모집요강(xlsx) 확인 필요.",
+   "tags": [
+    "교환학생",
+    "아웃바운드",
+    "2027 가을학기",
+    "2차 모집",
+    "세종대학교"
+   ],
+   "eligibility": {
+    "students_only": true,
+    "other": [
+     "세종대학교 학생 대상 (세부 지원 자격은 이번 공고에서 확인 못 함)"
+    ]
+   },
+   "events": [
+    {
+     "name": "온라인 면접(ZOOM)",
+     "date": "2027-01-04",
+     "attend": true
+    },
+    {
+     "name": "합격자 발표",
+     "date": "2027-01-08",
+     "attend": false
+    }
+   ],
+   "source": "web"
+  }
+ ],
+ "found_sources": [
+  "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=list&article.offset=0",
+  "https://pr.sejong.ac.kr/news/today/sejong-prism.do"
+ ]
+}

@@ -1,0 +1,202 @@
+{
+ "query": "영화",
+ "sources": [
+  "https://entry.jeonjufest.kr/",
+  "https://www.bisff.org/",
+  "https://www.filmmakers.co.kr/opportunities"
+ ],
+ "as_of": "2026-12-10",
+ "items": [
+  {
+   "id": "web-d4b464e194",
+   "category": "영화",
+   "title": "제28회 전주국제영화제 한국단편경쟁 출품",
+   "org": "전주국제영화제",
+   "url": "https://entry.jeonjufest.kr/ko-short-compete.asp",
+   "deadline": "2027-01-04T17:00:00+09:00",
+   "deadline_text": "2027-01-04(월) 17시(한국 시간). 접수는 2026-11-04부터.",
+   "summary": "장르 상관없이 40분 미만 단편 연출작 공모. 2026년 1월 이후 제작, 코리아 프리미어 작품. 선정 시 제28회 영화제에서 상영. 2026년 기준 대상 상금 500만 원.",
+   "tags": [
+    "단편영화",
+    "영화제",
+    "출품",
+    "경쟁"
+   ],
+   "eligibility": {
+    "other": [
+     "장르 상관없이 40분 미만 단편 연출작",
+     "2026년 1월 이후 제작",
+     "국내에서 처음 상영하는 작품(코리아 프리미어)이어야 함. 졸업상영회에서 튼 것은 처음 상영으로 인정됨.",
+     "한국영화이거나, 연출자가 대한민국 국적자 또는 재외동포",
+     "전주국제영화제 홈페이지 회원가입 후 온라인으로만 신청"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-a4164f543a",
+   "category": "영화",
+   "title": "제44회 부산국제단편영화제(BISFF) 경쟁 부문 출품(국제·한국·AI 경쟁)",
+   "org": "(사)부산국제단편영화제",
+   "url": "https://www.bisff.org/page/?pid=recruitment01",
+   "deadline": "2027-01-11T23:59:00+09:00",
+   "deadline_text": "2027-01-11. 마감 시각은 확인 못 함.",
+   "summary": "2026년 1월 이후 완성된 30분 미만 단편 공모(국제·한국·AI 경쟁). 출품료 한국경쟁 €13, 국제·AI경쟁 €15. FilmFreeway·Festhome 등으로 출품, AI 경쟁은 구글폼.",
+   "tags": [
+    "단편영화",
+    "영화제",
+    "출품",
+    "AI"
+   ],
+   "eligibility": {
+    "other": [
+     "2026년 1월 이후 완성된 30분 미만(29:59까지) 단편, 주제·장르 제한 없음",
+     "AI 경쟁은 AI를 전체 또는 일부에 쓴 작품",
+     "국제경쟁과 AI 경쟁은 국내에서 처음 상영하는 작품이 원칙"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-d08a42a844",
+   "category": "영화",
+   "title": "전주국제영화제 지역공모",
+   "org": "전주국제영화제",
+   "url": "https://entry.jeonjufest.kr/community-contest.asp",
+   "deadline": "2027-01-04T17:00:00+09:00",
+   "deadline_text": "단편 2027-01-04 17시, 장편 2027-01-11 17시",
+   "summary": "전주국제영화제 지역공모. 단편·장편 마감이 다름. 지원 자격은 확인 못 함.",
+   "tags": [
+    "영화제",
+    "출품",
+    "지역"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-e3e9c9aed3",
+   "category": "영화",
+   "title": "전주국제영화제 한국경쟁·비경쟁부문(장편 등)",
+   "org": "전주국제영화제",
+   "url": "https://entry.jeonjufest.kr/ko-compete.asp",
+   "deadline": "2027-01-11T17:00:00+09:00",
+   "deadline_text": "둘 다 2027-01-11 17시",
+   "summary": "전주국제영화제 한국경쟁 및 비경쟁부문 출품. 전주 기준 40분 이상은 장편. 비경쟁 링크: https://entry.jeonjufest.kr/non-compete.asp",
+   "tags": [
+    "장편영화",
+    "영화제",
+    "출품"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-c55ebc6cd2",
+   "category": "영화",
+   "title": "전주시네마프로젝트: 넥스트에디션",
+   "org": "전주국제영화제",
+   "url": "https://entry.jeonjufest.kr/cinemaProject.asp",
+   "deadline": "2026-12-16T17:00:00+09:00",
+   "deadline_text": "2026-12-16(수) 17시",
+   "summary": "전주국제영화제 제작지원 사업. 지원 자격은 확인 못 함.",
+   "tags": [
+    "제작지원",
+    "영화제"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-eb26be5467",
+   "category": "영화",
+   "title": "제1회 RAYPLE AI 콘텐츠 공모전",
+   "org": "레이플(RAYPLE)",
+   "url": "https://www.filmmakers.co.kr/opportunities/38153376",
+   "deadline": "2026-12-15T23:59:00+09:00",
+   "deadline_text": "2026-12-15(화). 마감 시각은 확인 못 함.",
+   "summary": "생성형 AI 활용 영상 공모(숏폼·미드폼·롱폼). 사극·액션·코미디 중 하나 이상 포함. 편당 최대 100만 원과 유료 상영 순매출 50% 배분, 20편 이상 선정. 온라인 접수(https://rayple.ai/contest).",
+   "tags": [
+    "AI",
+    "공모전",
+    "영상"
+   ],
+   "eligibility": {
+    "min_age": 14,
+    "other": [
+     "개인·팀·법인 누구나",
+     "러닝타임의 50% 이상을 생성형 AI로 만들어야 하고, 상업적 이용이 허용된 유료 요금제 도구를 써야 함",
+     "사극·액션·코미디 중 하나 이상이 들어가야 함",
+     "다른 곳에 공개했거나 다른 공모전에 낸 작품도 가능"
+    ],
+    "team": "solo_ok"
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-8d019998cc",
+   "category": "영화",
+   "title": "NEXMUSE 공모전 (AI 아이돌 뮤직비디오)",
+   "org": null,
+   "url": "https://www.filmmakers.co.kr/opportunities/37099498",
+   "deadline": "2026-12-28T23:59:00+09:00",
+   "deadline_text": "2026-12-28",
+   "summary": "제공되는 AI 아이돌 캐릭터 24명 중 하나를 골라 음악·스토리·비주얼을 붙인 뮤직비디오 제작 공모. 게시글 제목상 1등 상금 1,000만 원. 공식 사이트: https://nexmuse.kr/",
+   "tags": [
+    "AI",
+    "뮤직비디오",
+    "공모전"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-5e010348c0",
+   "category": "영화",
+   "title": "상업적인 만화 세계관과 시나리오를 보유한 작가 공모",
+   "org": null,
+   "url": "https://www.filmmakers.co.kr/opportunities/37046445",
+   "deadline": "2026-12-15T23:59:00+09:00",
+   "deadline_text": "2026-12-15 (필름메이커스 달력 기준, 본문 미확인)",
+   "summary": "상업적인 만화 세계관과 시나리오를 보유한 작가 공모. 세부 내용은 확인 못 함.",
+   "tags": [
+    "시나리오",
+    "작가",
+    "공모"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  }
+ ],
+ "found_sources": [
+  "https://www.bisff.org/bbs/board.php?bo_table=notice"
+ ]
+}

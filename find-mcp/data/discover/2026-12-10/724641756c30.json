@@ -1,0 +1,102 @@
+{
+ "query": "해외 교환학생",
+ "sources": [
+  "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=list&article.offset=0",
+  "https://pr.sejong.ac.kr/news/today/sejong-prism.do"
+ ],
+ "as_of": "2026-12-10",
+ "items": [
+  {
+   "id": "web-250813fed7",
+   "category": "해외 교환학생",
+   "title": "2027 가을학기 아웃바운드 교환학생 모집 공고",
+   "org": "세종대학교 대외협력과",
+   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=894136&article.offset=0&articleLimit=10",
+   "deadline": null,
+   "deadline_text": null,
+   "summary": "세종대학교 대외협력과의 2027 가을학기 아웃바운드 교환학생 모집 공고(2026.10.01 등록, 상단 고정 공지). 공고 본문을 확인하지 못해 마감일·지원 자격·2차 모집 여부는 미확인. 교환학생 설명회(1차·2차) 참석자 명단 확인 공지가 별도로 있어, 설명회 참석이 지원 조건인지 원문 확인이 필요함.",
+   "tags": [
+    "교환학생",
+    "아웃바운드",
+    "2027 가을학기",
+    "세종대"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-3239b1dc3e",
+   "category": "해외 교환학생",
+   "title": "2027-2028 중국 정부초청 장학생 선발 안내",
+   "org": "세종대학교 대외협력과",
+   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897072&article.offset=0&articleLimit=10",
+   "deadline": null,
+   "deadline_text": null,
+   "summary": "중국 정부초청 장학생 선발 안내(2026.11.25 등록). 교환학생이 아닌 해외 유학 장학 프로그램. 마감·자격·일정은 미확인.",
+   "tags": [
+    "정부초청 장학생",
+    "중국",
+    "해외 유학"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-ea26608c28",
+   "category": "해외 교환학생",
+   "title": "2027 중국정부초청 장학생 어학연수과정 대상자 선발 안내",
+   "org": "세종대학교 대외협력과",
+   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896968&article.offset=0&articleLimit=10",
+   "deadline": null,
+   "deadline_text": null,
+   "summary": "중국 정부초청 장학생 어학연수과정 대상자 선발 안내(2026.11.24 등록). 교환학생이 아닌 해외 유학 장학 프로그램. 마감·자격·일정은 미확인.",
+   "tags": [
+    "정부초청 장학생",
+    "중국",
+    "어학연수"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-7a704017c3",
+   "category": "해외 교환학생",
+   "title": "2027-2028 이스라엘 정부초청 장학생 선발 안내",
+   "org": "세종대학교 대외협력과",
+   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896091&article.offset=0&articleLimit=10",
+   "deadline": null,
+   "deadline_text": null,
+   "summary": "이스라엘 정부초청 장학생 선발 안내(2026.11.11 등록). 교환학생이 아닌 해외 유학 장학 프로그램. 마감·자격·일정은 미확인.",
+   "tags": [
+    "정부초청 장학생",
+    "이스라엘",
+    "해외 유학"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  }
+ ],
+ "found_sources": [
+  "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=894136&article.offset=0&articleLimit=10"
+ ]
+}

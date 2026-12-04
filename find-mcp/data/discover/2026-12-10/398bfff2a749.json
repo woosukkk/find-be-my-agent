@@ -1,0 +1,88 @@
+{
+ "query": "해외 교환학생",
+ "sources": [],
+ "as_of": "2026-12-10",
+ "items": [
+  {
+   "id": "web-65f6789e4e",
+   "category": "해외 교환학생",
+   "title": "서울대학교 2027학년도 2학기 해외파견 교환학생 모집",
+   "org": "서울대학교 국제협력본부",
+   "url": "https://oga.snu.ac.kr/outgoing_notice-board/?mod=document&uid=3125",
+   "deadline": null,
+   "deadline_text": null,
+   "summary": "서울대학교 2027학년도 2학기 해외파견 교환학생 모집입니다. 2026년 10월 30일에 설명회가 열렸으며, 모집 공고 원문과 마감일은 확인하지 못했습니다. 문의: 국제처 이혁주 실무관(02-880-2594).",
+   "tags": [
+    "교환학생",
+    "서울대학교",
+    "2027-2학기"
+   ],
+   "eligibility": {
+    "students_only": true,
+    "other": [
+     "외국대학 파견에 관심 있는 학부생 및 대학원생 (설명회 참석 대상)"
+    ]
+   },
+   "events": [
+    {
+     "name": "설명회 (오전)",
+     "date": "2026-10-30T10:00:00+09:00",
+     "attend": false
+    },
+    {
+     "name": "설명회 (오후)",
+     "date": "2026-10-30T14:00:00+09:00",
+     "attend": false
+    }
+   ],
+   "source": "web"
+  },
+  {
+   "id": "web-5001f0e3d2",
+   "category": "해외 교환학생",
+   "title": "서경대학교 긴키대학교 교환학생 모집",
+   "org": "서경대학교",
+   "url": "https://www.skuniv.ac.kr/notice/66668",
+   "deadline": null,
+   "deadline_text": null,
+   "summary": "일본 긴키대학교로 파견하는 교환학생 모집 공고입니다. 2026-09-01에 게시되었으며, 마감일과 일정은 확인하지 못했습니다.",
+   "tags": [
+    "교환학생",
+    "일본",
+    "긴키대학교"
+   ],
+   "eligibility": {
+    "students_only": true,
+    "other": [
+     "본교 정규 학부생으로서 본교에서 1학년(33학점) 이상 수료한 자",
+     "학업성적이 평균 3.5 이상인 자"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-6bf905ab81",
+   "category": "해외 교환학생",
+   "title": "[추가모집] 2027-1학기 일본 토호쿠 가쿠인대학 파견 교환학생 추가 모집",
+   "org": "조선대학교",
+   "url": "https://eng.chosun.ac.kr/global/index.do",
+   "deadline": null,
+   "deadline_text": null,
+   "summary": "일본 토호쿠 가쿠인대학 파견 교환학생 추가 모집 공고입니다(10/1 게시). 공고문을 열어보지 못해 마감·자격·일정은 확인하지 못했습니다.",
+   "tags": [
+    "교환학생",
+    "일본",
+    "추가모집",
+    "2027-1학기"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  }
+ ]
+}

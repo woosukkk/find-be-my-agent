@@ -1,0 +1,138 @@
+{
+  "name": "find",
+  "like": "stone",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "danger",
+      "value": "#DC2626",
+      "source": "dial"
+    },
+    {
+      "thing": "success",
+      "value": "#16a049",
+      "source": "dial"
+    },
+    {
+      "thing": "font",
+      "value": "Pretendard",
+      "source": "dial"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#F8FAFC",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-background-muted",
+      "value": "#E9EEF5",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#E9EEF5",
+      "source": "property",
+      "on": "progress-bar-track",
+      "mode": "light"
+    },
+    {
+      "thing": "accent",
+      "value": "#C9934A",
+      "source": "dial"
+    },
+    {
+      "thing": "--color-accent",
+      "value": "#E6B871",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "background-color",
+      "value": "#E6B871",
+      "source": "property",
+      "on": "progress-bar-fill",
+      "when": "variant:accent",
+      "mode": "dark"
+    },
+    {
+      "thing": "neutral",
+      "value": "#8A7D68",
+      "source": "dial"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#15120E",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "--color-background-surface",
+      "value": "#1A1611",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "--color-background-card",
+      "value": "#221C15",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "--color-background-muted",
+      "value": "#221C15",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "--color-text-primary",
+      "value": "#F5EDE0",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "warning",
+      "value": "#E0631C",
+      "source": "dial"
+    },
+    {
+      "thing": "info",
+      "value": "#9C8B70",
+      "source": "dial"
+    },
+    {
+      "thing": "background-size",
+      "value": "cover",
+      "source": "property",
+      "on": "layout-header"
+    },
+    {
+      "thing": "background-position",
+      "value": "center 62%",
+      "source": "property",
+      "on": "layout-header"
+    },
+    {
+      "thing": "background-image",
+      "value": "linear-gradient(to bottom, transparent 55%, #15120E), url('/bg/night-desert.webp')",
+      "source": "property",
+      "on": "layout-header"
+    },
+    {
+      "thing": "background-color",
+      "value": "#15120E",
+      "source": "property",
+      "on": "layout-header",
+      "mode": "dark"
+    },
+    {
+      "thing": "font-variant-numeric",
+      "value": "tabular-nums",
+      "source": "property",
+      "on": "progress-bar"
+    }
+  ],
+  "lifted": [],
+  "palette": "fd454de9503206f8d8470f5d4c7360b5de755fdd5ce3200f47c15ad2df089684"
+}

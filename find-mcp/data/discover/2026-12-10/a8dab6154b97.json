@@ -1,0 +1,194 @@
+{
+ "query": "영화",
+ "sources": [
+  "https://entry.jeonjufest.kr/",
+  "https://www.bisff.org/",
+  "https://www.filmmakers.co.kr/opportunities",
+  "https://www.bisff.org/bbs/board.php?bo_table=notice"
+ ],
+ "as_of": "2026-12-10",
+ "items": [
+  {
+   "id": "web-43303f9bb5",
+   "category": "영화",
+   "title": "제44회(2027) 부산국제단편영화제 한국경쟁·국제경쟁 출품",
+   "org": "부산국제단편영화제",
+   "url": "https://www.bisff.org/bbs/board.php?bo_table=notice&wr_id=541",
+   "deadline": "2027-01-11T23:59:00+09:00",
+   "deadline_text": "2027년 1월 11일 (시각은 확인 못 함)",
+   "summary": "2026년 1월 이후 완성된 30분 미만 단편 출품. 주제·장르 제한 없음. FilmFreeway 등 온라인 출품, 출품료 한국경쟁 €13·국제경쟁 €15. 최우수작품상은 미국 아카데미 단편 부문 후보로 추천.",
+   "tags": [
+    "단편영화",
+    "영화제",
+    "경쟁부문",
+    "출품"
+   ],
+   "eligibility": {
+    "other": [
+     "2026년 1월 이후 완성된 30분 미만(29:59까지) 단편",
+     "국제경쟁은 국내 첫 상영작(코리아 프리미어)만 가능"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-d4b464e194",
+   "category": "영화",
+   "title": "제28회 전주국제영화제 한국단편경쟁 출품",
+   "org": "전주국제영화제",
+   "url": "https://entry.jeonjufest.kr/ko-short-compete.asp",
+   "deadline": "2027-01-04T17:00:00+09:00",
+   "deadline_text": "2027년 1월 4일(월) 17시",
+   "summary": "2026년 1월 이후 제작된 40분 미만 단편, 코리아 프리미어. 홈페이지 회원가입 후 온라인 신청. 대상 500만 원 등(2026년 기준).",
+   "tags": [
+    "단편영화",
+    "영화제",
+    "경쟁부문",
+    "출품"
+   ],
+   "eligibility": {
+    "other": [
+     "40분 미만 단편, 2026년 1월 이후 제작",
+     "국내에서 상영한 적 없는 작품(코리아 프리미어)",
+     "한국영화이거나 연출자가 한국 국적일 것",
+     "온라인에 공개했으면 심사에서 제외(졸업상영회는 예외)"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-fbbc1492f4",
+   "category": "영화",
+   "title": "제19회 전주프로젝트 '전주랩 2027' (장편 기획개발 지원)",
+   "org": "전주국제영화제",
+   "url": "https://entry.jeonjufest.kr/fund.asp",
+   "deadline": "2027-01-15T17:00:00+09:00",
+   "deadline_text": "2027년 1월 15일(금) 17시",
+   "summary": "60분 이상 장편 프로젝트 기획개발 지원. 6편 내외 선정, 기획개발비 500만 원과 멘토링. 트리트먼트(10~20장), 제작기획서 등 제출.",
+   "tags": [
+    "장편영화",
+    "기획개발",
+    "제작지원"
+   ],
+   "eligibility": {
+    "other": [
+     "60분 이상 장편 프로젝트를 기획 중인 연출자·작가·프로듀서",
+     "신인·기성 구분 없음",
+     "1인당 1개 프로젝트만 신청 가능"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-d08a42a844",
+   "category": "영화",
+   "title": "제28회 전주국제영화제 지역공모 (단편·장편)",
+   "org": "전주국제영화제",
+   "url": "https://entry.jeonjufest.kr/community-contest.asp",
+   "deadline": "2027-01-04T17:00:00+09:00",
+   "deadline_text": "단편 2027년 1월 4일 17시, 장편 2027년 1월 11일 17시",
+   "summary": "전북 관련 단편·장편 작품 공모. 그 밖의 조건은 한국단편경쟁과 같음.",
+   "tags": [
+    "단편영화",
+    "장편영화",
+    "영화제",
+    "전북"
+   ],
+   "eligibility": {
+    "other": [
+     "연출자나 제작자가 전북 거주자 또는 전북 소재 학교 재학·휴학생이거나, 장면의 50% 이상을 전북에서 촬영한 작품"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-e3e9c9aed3",
+   "category": "영화",
+   "title": "제28회 전주국제영화제 한국경쟁 (장편)",
+   "org": "전주국제영화제",
+   "url": "https://entry.jeonjufest.kr/ko-compete.asp",
+   "deadline": "2027-01-11T17:00:00+09:00",
+   "deadline_text": "2027년 1월 11일(월) 17시",
+   "summary": "장편 한국경쟁 출품. 상세 자격은 확인 못 함(영화제 기준상 40분 이상이 장편).",
+   "tags": [
+    "장편영화",
+    "영화제",
+    "경쟁부문"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-c55ebc6cd2",
+   "category": "영화",
+   "title": "전주시네마프로젝트: 넥스트에디션",
+   "org": "전주국제영화제",
+   "url": "https://entry.jeonjufest.kr/cinemaProject.asp",
+   "deadline": "2026-12-16T17:00:00+09:00",
+   "deadline_text": "2026년 12월 16일(수) 17시",
+   "summary": "전주국제영화제 전주시네마프로젝트 공모. 지원 자격·상세 내용은 확인 못 함.",
+   "tags": [
+    "제작지원"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-eb26be5467",
+   "category": "영화",
+   "title": "[작품공모] 상상초월 무비대작전! · 제1회 RAYPLE AI 콘텐츠 공모전",
+   "org": null,
+   "url": "https://www.filmmakers.co.kr/opportunities/38153376",
+   "deadline": "2026-12-15T23:59:00+09:00",
+   "deadline_text": "2026년 12월 15일 (필름메이커스 달력 기준, 시각은 확인 못 함)",
+   "summary": "AI 콘텐츠 작품 공모. 상세 내용은 확인 못 함.",
+   "tags": [
+    "AI",
+    "공모전"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  },
+  {
+   "id": "web-8d019998cc",
+   "category": "영화",
+   "title": "[AI활용가능] NEXMUSE 공모전 (1등 1,000만 원)",
+   "org": null,
+   "url": "https://www.filmmakers.co.kr/opportunities/37099498",
+   "deadline": "2026-12-28T23:59:00+09:00",
+   "deadline_text": "2026년 12월 28일 (필름메이커스 달력 기준)",
+   "summary": "AI 활용 가능 공모전, 1등 1,000만 원. 상세 내용은 확인 못 함.",
+   "tags": [
+    "AI",
+    "공모전"
+   ],
+   "eligibility": {
+    "other": [
+     "지원 자격을 공고 원문에서 확인"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  }
+ ],
+ "found_sources": []
+}

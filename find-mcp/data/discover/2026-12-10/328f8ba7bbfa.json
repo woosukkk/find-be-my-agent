@@ -1,0 +1,36 @@
+{
+ "query": "해외 교환학생",
+ "sources": [
+  "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=list&article.offset=0",
+  "https://pr.sejong.ac.kr/news/today/sejong-prism.do"
+ ],
+ "as_of": "2026-12-10",
+ "items": [
+  {
+   "id": "web-d6d22b5936",
+   "category": "해외 교환학생",
+   "title": "아웃바운드 교환학생 프로그램 확대를 위한 재학생 의견 조사 안내",
+   "org": "세종대학교 대외협력과",
+   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897442&article.offset=0&articleLimit=10",
+   "deadline": "2026-12-16T23:59:00+09:00",
+   "deadline_text": "2026.12.02~12.16 (마감 시각 미확인)",
+   "summary": "아웃바운드 교환학생 프로그램 확대를 위한 재학생 대상 온라인 설문(구글폼)입니다. 교환학생 지원 공고는 아닙니다. 마지막 문항에 이메일·전화번호를 남기면 30명을 추첨해 보조배터리를 주며, 참여 여부와 응답 내용은 교환학생 선발에 영향이 없습니다.",
+   "tags": [
+    "설문",
+    "교환학생",
+    "아웃바운드",
+    "경품추첨"
+   ],
+   "eligibility": {
+    "students_only": true,
+    "other": [
+     "세종대 재학 학부생"
+    ],
+    "team": "solo_ok"
+   },
+   "events": [],
+   "source": "web"
+  }
+ ],
+ "found_sources": []
+}

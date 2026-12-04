@@ -1,0 +1,323 @@
+"""피니드(finid) MCP 서버 — 공고·소식 조회, 내 조건 판정, 캘린더 내보내기.
+
+실행: python -m find.server            (stdio, Claude 데스크톱·Claude Code 등)
+      python -m find.server --http     (Streamable HTTP, 원격 연결·빌더용)
+프로필은 호출 인자로만 받고 저장하지 않는다.
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+import anyio
+from mcp.server.mcpserver import MCPServer
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+
+from find.account import SupabaseStore, decide as _decide, my_cards as _my_cards, signed_in
+from find.agent import run_agent
+from find.notes import organize
+from find.assist import assist as _assist
+from find.catalog import load_snapshot, search as _search, to_ics
+from find.category import draft_category as _draft_category, refine_criteria as _refine_criteria
+from find.classify import classify as _classify
+from find.discover import discover as _discover, load_discovered
+from find.llm import default_client
+from find.profile import extract_profile as _extract_profile
+from find.refine import refine
+from find.rules import check_applicability, check_conflicts, check_eligibility
+
+mcp = MCPServer(
+    "find",
+    instructions=(
+        "피니드는 공모전·인턴(지원서)·기술 소식을 모아 사용자 조건으로 판정한다. "
+        "as_of(YYYY-MM-DD)가 같으면 결과도 같다. 판정(check) 전에는 사용할 프로필을 사용자에게 "
+        "'이 정보로 판정할게요'로 확인받고, 빠진 항목만 물어본다. 프로필은 서버에 저장되지 않는다."
+    ),
+)
+
+CATEGORIES = [
+    {"id": "job", "label": "지원서", "judge": "eligibility", "about": "인턴·채용 공고"},
+    {"id": "contest", "label": "공모전", "judge": "eligibility", "about": "공모전·해커톤·대외활동"},
+    {"id": "tech", "label": "기술", "judge": "applicability", "about": "개발 도구·플러그인·라이브러리 소식"},
+]
+_JUDGE = {c["id"]: c["judge"] for c in CATEGORIES}
+_BRIEF = ("id", "category", "title", "org", "deadline", "deadline_text", "summary", "url")
+
+
+@mcp.tool()
+def list_categories() -> list[dict]:
+    """피니드가 다루는 카테고리 목록과 각 카테고리의 판정 방식."""
+    return CATEGORIES
+
+
+@mcp.tool()
+def search(as_of: str, category: str | None = None, query: str | None = None) -> list[dict]:
+    """as_of 날짜 기준으로 마감이 안 지난 항목을 마감순으로 찾는다.
+
+    category: job | contest | tech (없으면 전체). query: 공백으로 나눈 단어가 모두 들어간 항목만.
+    """
+    items = load_snapshot(as_of)["items"]
+    return [{k: p.get(k) for k in _BRIEF} for p in _search(items, as_of, category, query)]
+
+
+@mcp.tool()
+def check(profile: dict, ids: list[str], as_of: str) -> list[dict]:
+    """항목들을 내 조건으로 판정한다. 지원서·공모전은 자격, 기술은 적용 가능 여부, 그리고 일정 충돌.
+
+    profile 예: {"age": 23, "student": true, "grade": 3, "major": "소프트웨어학과", "solo": true,
+                 "busy": [{"name": "기말고사", "start": "2026-12-15", "end": "2026-12-21"}],
+                 "env": {"os": "windows", "runtimes": ["python", "node"], "free_only": true}}
+    verdict: 가능 / 확인 필요 / 불가, reasons마다 근거 문장(text).
+    """
+    by_id = {p["id"]: p for p in load_snapshot(as_of)["items"] + load_discovered(as_of)}
+    return [_judge(profile, by_id[i], as_of) if i in by_id else {"id": i, "error": f"{as_of} 스냅샷에 없는 항목"} for i in ids]
+
+
+def _judge(profile: dict, p: dict, as_of: str) -> dict:
+    judge = check_applicability if _JUDGE.get(p["category"]) == "applicability" else check_eligibility
+    return {**{k: p.get(k) for k in _BRIEF}, **judge(profile, p), "conflicts": check_conflicts(profile, [p], as_of)}
+
+
+@mcp.tool()
+def analyze_posting(text: str, profile: dict, as_of: str) -> dict:
+    """붙여 넣은 공고 본문(또는 링크가 든 글)을 고정 스키마로 추출해 바로 판정한다. 결과 모양은 check와 같다.
+
+    Claude가 있으면 Claude로 추출(같은 본문이면 같은 결과), 없으면 정규식 규칙으로 추출(source로 구분).
+    """
+    p = refine(text, as_of, client=default_client())
+    return {**_judge(profile, p, as_of), "source": p["source"]}
+
+
+@mcp.tool()
+def classify(text: str) -> dict:
+    """사용자의 말을 {category: job|contest|tech|none, intent: search|todo|paste|add_category|other, query}로 나눈다.
+
+    Claude 자격 증명이 있으면 Claude로, 없으면 규칙으로(source로 구분).
+    """
+    return _classify(text, client=default_client())
+
+
+@mcp.tool()
+def assist(card: dict, kind: str, message: str = "", history: list[dict] | None = None, me: dict | None = None) -> dict:
+    """진행하기로 한 카드(check 결과 하나)에 대해 돕는다. kind: checklist | ideas | chat.
+
+    ideas는 공모전이면 아이디어 5개(개선 1·참신 2·그 밖 2), 지원서면 작성 방향 A/B, 기술이면 적용안 3개.
+    chat은 message와 history([{role, content}])로 이어지는 대화. Claude가 없으면 규칙 체크리스트로 답한다.
+    me는 그때만 쓰는 나의 제약·기준 {busy, facts, notes, criteria} — 바쁜 기간은 피해서 짠다. 저장하지 않는다.
+    """
+    return _assist(card, kind, message=message, history=history or (), client=default_client(), me=me)
+
+
+@mcp.tool()
+def discover(query: str, as_of: str, sources: list[str] | None = None, profile: dict | None = None, about: str = "",
+             known: list[dict] | None = None) -> dict:
+    """정해진 출처가 없는 관심 분야(예: 교환학생)의 공고를 웹에서 찾는다.
+
+    profile의 학교·전공·학년으로 그 사람이 지원할 수 있는 것 위주로 찾고(나이·일정은 쓰지 않음),
+    about은 그 분야 기준('무엇: …'·'왜: …'·'조건: …'·'빼기: …' 줄) — 있으면 그 기준에 맞는 것만. sources(링크)를 주면 그 사이트 위주로. found_sources는 그 분야의 공식 공지 페이지 — 저장해 두고 다음에 sources로 넘긴다.
+    같은 (query, sources, 학교·전공·학년, as_of)면 저장된 결과를 그대로 돌려준다. 찾은 항목은 check에 id로 넘겨 판정한다.
+    known은 이 분야에 이미 있는 카드 [{title, url}] — 같은 공고를 다른 링크로 찾으면 그 링크로 맞춰 중복 카드를 막는다.
+    """
+    return _discover(query, as_of, sources, client=default_client(), context=profile, about=about, known=known)
+
+
+@mcp.tool()
+def draft_category(text: str) -> dict:
+    """새 관심 분야를 말하면 카테고리 초안 {key, label, judge, about}을 만든다. 저장은 사용자가 확인한 뒤 앱이 한다."""
+    return _draft_category(text, client=default_client())
+
+
+@mcp.tool()
+def extract_profile(text: str, as_of: str) -> dict:
+    """사용자가 자기 정보를 말하면 판정용 프로필의 바뀐 칸만 뽑는다 {changes, source}. 서버는 저장하지 않는다."""
+    return _extract_profile(text, as_of, client=default_client())
+
+
+@mcp.tool()
+def my_cards(decision: str | None = None, token: str = "") -> dict:
+    """내 피니드 카드(앱 데스크와 같은 것)를 마감순으로. decision으로 거를 수 있다(진행·나중에·빼기).
+
+    token: 피니드 앱 데스크에서 발급한 MCP 토큰. 비우면 FIND_TOKEN 환경변수를 쓴다.
+    """
+    return _my_cards(SupabaseStore.from_env(), token, decision)
+
+
+@mcp.tool()
+def decide(item_id: str, decision: str | None, token: str = "") -> dict:
+    """내 카드 하나를 진행·나중에·빼기로 결정한다(null이면 되돌리기). 진행이면 앱 대화 탭에 그 항목 세션이 생긴다.
+
+    item_id는 my_cards 결과의 item_id. token은 my_cards와 같다.
+    """
+    return _decide(SupabaseStore.from_env(), token, item_id, decision)
+
+
+@mcp.tool()
+def export_ics(ids: list[str], as_of: str) -> str:
+    """고른 항목들의 마감을 캘린더(.ics) 텍스트로. 마감이 없는 항목은 빠진다."""
+    wanted = set(ids)
+    return to_ics([p for p in load_snapshot(as_of)["items"] if p["id"] in wanted], as_of)
+
+
+# --- 웹앱용 HTTP API: MCP 도구와 같은 함수. 사용자 데이터는 받기만 하고 저장하지 않는다 ---
+
+def _off(fn):
+    """Claude·웹을 부르는 느린 함수는 이벤트 루프 밖(스레드)에서 — 웹 찾기 1분 동안 다른 요청이 줄 서지 않게."""
+    return anyio.to_thread.run_sync(fn)
+
+
+def _api(fn, public: bool = False):
+    async def handler(request: Request) -> Response:
+        # 로그인한 앱 사용자만 — 주소만 알면 누구나 Claude 키를 쓰는 걸 막는다
+        if not public and not await _off(lambda: signed_in(request.headers.get("authorization", ""))):
+            return JSONResponse({"error": "로그인이 필요해요. 다시 로그인해 주세요."}, status_code=401)
+        try:
+            out = await fn(request)
+            return out if isinstance(out, Response) else JSONResponse(out)
+        except (LookupError, TypeError, ValueError) as e:  # 잘못된 요청·없는 스냅샷
+            return JSONResponse({"error": str(e)}, status_code=400)
+    return handler
+
+
+async def _search_api(request: Request) -> list[dict]:
+    q = request.query_params
+    if not q.get("as_of"):
+        raise ValueError("as_of(YYYY-MM-DD)가 필요합니다")
+    return search(as_of=q["as_of"], category=q.get("category"), query=q.get("query"))
+
+
+async def _check_api(request: Request) -> list[dict]:
+    body = await request.json()
+    if not isinstance(body.get("profile"), dict) or not isinstance(body.get("ids"), list) or not body.get("as_of"):
+        raise ValueError("profile(객체), ids(목록), as_of가 필요합니다")
+    return check(profile=body["profile"], ids=body["ids"], as_of=body["as_of"])
+
+
+async def _classify_api(request: Request) -> dict:
+    text = (await request.json()).get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("text가 필요합니다")
+    return await _off(lambda: classify(text))
+
+
+async def _assist_api(request: Request) -> dict:
+    body = await request.json()
+    if not isinstance(body.get("card"), dict):
+        raise ValueError("card(객체)가 필요합니다")
+    history = body.get("history") or []
+    if not isinstance(history, list):
+        raise ValueError("history는 목록이어야 합니다")
+    me = body.get("me") if isinstance(body.get("me"), dict) else None
+    return await _off(lambda: assist(body["card"], body.get("kind", ""), message=str(body.get("message", "")), history=history, me=me))
+
+
+async def _analyze_api(request: Request) -> dict:
+    body = await request.json()
+    if not isinstance(body.get("text"), str) or not body["text"].strip() or not body.get("as_of"):
+        raise ValueError("text와 as_of가 필요합니다")
+    return await _off(lambda: analyze_posting(body["text"], body.get("profile") or {}, body["as_of"]))
+
+
+async def _category_api(request: Request) -> dict:
+    text = (await request.json()).get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("text가 필요합니다")
+    return await _off(lambda: draft_category(text))
+
+
+async def _criteria_api(request: Request) -> dict:
+    """관심 분야 기준 '말로 정하기': {label, about, text} → {about, missing}. 저장은 앱이 한다."""
+    body = await request.json()
+    if not isinstance(body.get("text"), str) or not body["text"].strip() or not isinstance(body.get("label"), str):
+        raise ValueError("label과 text가 필요합니다")
+    return await _off(lambda: _refine_criteria(body["label"], str(body.get("about") or ""), body["text"].strip()[:500], client=default_client()))
+
+
+async def _profile_api(request: Request) -> dict:
+    body = await request.json()
+    if not isinstance(body.get("text"), str) or not body["text"].strip() or not body.get("as_of"):
+        raise ValueError("text와 as_of가 필요합니다")
+    return await _off(lambda: extract_profile(body["text"], body["as_of"]))
+
+
+async def _agent_api(request: Request) -> dict:
+    body = await request.json()
+    msgs, ctx = body.get("messages"), body.get("context") or {}
+    ok = isinstance(msgs, list) and msgs and all(
+        isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str) for m in msgs)
+    if not ok or not isinstance(ctx, dict) or not body.get("as_of"):
+        raise ValueError("messages(role·content 목록), context(객체), as_of가 필요합니다")
+    # 무거운 Claude 호출은 이벤트 루프 밖에서 — 그동안 다른 요청이 막히지 않게
+    out = await anyio.to_thread.run_sync(lambda: run_agent(msgs[-30:], ctx, body["as_of"], default_client()))
+    return out or {"fallback": True}
+
+
+async def _organize_api(request: Request) -> dict:
+    """대화를 요약해 주제별 텍스트 파일로 정리. 고칠 파일만 돌려주고 저장하지 않는다(파일은 사용자 기기에)."""
+    body = await request.json()
+    msgs, files = body.get("messages"), body.get("files") or []
+    ok = isinstance(msgs, list) and msgs and all(
+        isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str) for m in msgs)
+    if not ok or not isinstance(files, list) or not body.get("as_of"):
+        raise ValueError("messages(role·content 목록), files(목록), as_of가 필요합니다")
+    out = await anyio.to_thread.run_sync(lambda: organize(msgs[-80:], files[:30], body["as_of"], default_client()))
+    return out or {"fallback": True}
+
+
+async def _discover_api(request: Request) -> dict:
+    body = await request.json()
+    if not isinstance(body.get("query"), str) or not body["query"].strip() or not body.get("as_of"):
+        raise ValueError("query와 as_of가 필요합니다")
+    sources = body.get("sources") or []
+    if not isinstance(sources, list) or not all(isinstance(u, str) and u.startswith(("http://", "https://")) for u in sources):
+        raise ValueError("sources는 http(s) 링크 목록이어야 합니다")
+    profile = body.get("profile") if isinstance(body.get("profile"), dict) else None
+    known = [k for k in body.get("known") or [] if isinstance(k, dict)] if isinstance(body.get("known"), list) else []
+    return await _off(lambda: discover(body["query"].strip(), body["as_of"], sources[:10], profile, str(body.get("about") or ""), known))
+
+
+async def _ics_api(request: Request) -> Response:
+    """앱의 카드(붙여 넣은 공고 포함)로 캘린더를 만든다. 카드는 스냅샷에 없을 수 있어 항목을 그대로 받는다."""
+    body = await request.json()
+    items = body.get("items")
+    if not isinstance(items, list) or not body.get("as_of"):
+        return JSONResponse({"error": "items(목록)와 as_of가 필요합니다"}, status_code=400)
+    clean = [{k: i.get(k) for k in ("id", "title", "deadline", "url")} for i in items if isinstance(i, dict) and i.get("id")]
+    return Response(to_ics(clean, body["as_of"]), media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="find-deadlines.ics"'})
+
+
+mcp.custom_route("/api/ics", methods=["POST"])(_api(_ics_api))
+mcp.custom_route("/api/search", methods=["GET"])(_api(_search_api))
+mcp.custom_route("/api/profile-extract", methods=["POST"])(_api(_profile_api))
+mcp.custom_route("/api/category-draft", methods=["POST"])(_api(_category_api))
+mcp.custom_route("/api/analyze", methods=["POST"])(_api(_analyze_api))
+mcp.custom_route("/api/assist", methods=["POST"])(_api(_assist_api))
+mcp.custom_route("/api/classify", methods=["POST"])(_api(_classify_api))
+mcp.custom_route("/api/discover", methods=["POST"])(_api(_discover_api))
+mcp.custom_route("/api/agent", methods=["POST"])(_api(_agent_api))
+mcp.custom_route("/api/organize", methods=["POST"])(_api(_organize_api))
+mcp.custom_route("/api/check", methods=["POST"])(_api(_check_api))
+mcp.custom_route("/api/criteria", methods=["POST"])(_api(_criteria_api))
+
+
+async def _auto_api(request: Request) -> dict:
+    from find.auto import enabled
+
+    return {"enabled": enabled(), "hour": int(os.environ.get("AUTO_HOUR", "8"))}
+
+
+# 앱이 '서버가 매일 찾아 주는지' 알고, 그러면 열 때 하는 하루 한 번 찾기를 건너뛴다(같은 일을 두 번 하지 않게)
+mcp.custom_route("/api/auto", methods=["GET"])(_api(_auto_api, public=True))  # 켜짐 여부만 — Claude를 안 쓴다
+
+
+if __name__ == "__main__":
+    from find.dotenv import load_dotenv
+
+    load_dotenv()  # find-mcp/.env의 ANTHROPIC_API_KEY 등 (이미 있는 환경변수가 우선)
+    if "--http" in sys.argv:
+        from find.app import serve
+
+        serve()  # /mcp + /api + 웹앱 화면, Claude 예열
+    else:
+        mcp.run("stdio")

@@ -1,0 +1,191 @@
+"""관심 분야 찾기: 정해진 출처가 없는 분야(교환학생 등)의 공고를 Claude 웹 검색으로 모은다.
+
+- 사용자 정보(학교·전공·학년)로 그 사람이 실제로 지원할 수 있는 것 위주로 찾는다(교환학생이면 그 학교 공고).
+- 그 분야 공고가 올라오는 공식 페이지(학교 국제처 공지 등)도 찾아 found_sources로 돌려준다 — 앱이 저장해 다음부터 거기를 먼저 본다.
+- 출처(sources)가 있으면 그 페이지를 먼저 읽고, 검색도 그 사이트 안에서만 한다.
+- 결과는 data/discover/<as_of>/<키>.json 스냅샷으로 남기고 덮어쓰지 않는다 — 같은 날 같은 검색은 늘 같은 결과(재실행 일관성).
+- 검색 결과·출처 사이트에 없던 링크는 버린다(지어낸 링크 방지).
+
+두 번 부른다: ①웹 검색(인용이 붙는 글) ②구조화 추출(JSON). 구조화 출력은 인용과 함께 쓸 수 없어서 나눈다.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import re
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+
+from find.llm import MODEL, ask
+from find.refine import SCHEMA as POSTING, _clean
+from find.rules import _day
+
+DISCOVER_DIR = Path(__file__).resolve().parent.parent / "data" / "discover"
+MAX_CONTINUE = 3  # 서버 도구 반복 한도(pause_turn)에서 이어 가는 횟수
+
+_ITEM = copy.deepcopy(POSTING)
+_ITEM["properties"]["category"] = {"type": "string"}  # 분야는 사용자 것이라 고정 목록이 아니다
+LIST_SCHEMA = {
+    "type": "object",
+    "properties": {"items": {"type": "array", "items": _ITEM}, "sources": {"type": "array", "items": {"type": "string"}}},
+    "required": ["items", "sources"],
+    "additionalProperties": False,
+}
+
+SEARCH_SYSTEM = """너는 '피니드'의 공고 찾기 담당이다. 사용자 관심 분야에서 지금 지원·신청할 수 있는 공고·모집을 찾는다.
+- 기준일 이후에 마감되는 것만. 이미 끝난 것은 빼라.
+- 각 공고마다: 제목, 주최, 공고 원문 링크, 마감 일시, 지원 자격(나이·학년·전공·재학·팀 조건), 참석해야 하는 일정.
+- '찾는 기준'(무엇·왜·조건·빼기)이 있으면 그 기준에 맞는 것만 찾고, '빼기'에 해당하는 것은 넣지 않는다.
+- 사용자 정보가 있으면 그 사람이 실제로 지원할 수 있는 것 위주로. 교환학생·교내 장학처럼 학교마다 따로 뽑는 분야는 그 학교 공지만.
+- 원문에서 확인한 사실만 쓰고, 확인 못 한 항목은 '확인 못 함'이라고 쓴다.
+- 최대 10건. 끝에 '공식 출처' 제목으로, 이 분야 공고가 정기적으로 올라오는 공식 페이지(예: 그 학교 국제처 공지 게시판) 링크를 1~3개 적는다."""
+
+EXTRACT_SYSTEM = """아래는 웹에서 찾은 공고 목록이다. 각 공고를 JSON 항목으로 옮긴다.
+- 글에 없는 것은 추측하지 말고 null·빈 목록으로 둔다. 링크는 글에 나온 것만 그대로.
+- deadline: ISO 8601(+09:00). 시각이 없으면 23:59. category는 사용자가 준 분야 이름을 그대로.
+- eligibility.team: 개인 참가가 되면 solo_ok, 팀만 되면 team_required, 언급 없으면 null. 판정하기 어려운 조건은 other에 원문 그대로.
+- sources: 글의 '공식 출처'에 나온 페이지 링크만 그대로.
+- 같은 공고(링크만 다른 같은 행사·같은 모집)는 한 번만 넣는다. '이미 저장된 공고'와 같은 공고면 url에 그 저장된 링크를 그대로 쓴다."""
+
+
+CONTEXT_KEYS = ("school", "major", "grade", "student", "facts")  # 검색에 쓰는 내 정보는 이것만(나이·일정·사는 곳은 보내지 않는다)
+
+
+def _who(c: dict) -> str:
+    parts = [c.get("school"), c.get("major"), f"{c['grade']}학년" if c.get("grade") else None,
+             {True: "재학 중", False: "재학 아님"}.get(c.get("student"))]
+    parts += [f.get("value") for f in c.get("facts") or [] if f.get("label") in ("상태", "소속")]
+    return " ".join(p for p in parts if p)
+
+
+def _key(query: str, sources: list[str], who: str = "", about: str = "") -> str:
+    raw = query.strip().lower() + "|" + "|".join(sorted(sources)) + "|" + who + ("|" + about.strip() if about.strip() else "")
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
+
+
+def _host(url: str) -> str:
+    return (urlparse(url).hostname or "").removeprefix("www.")
+
+
+_NOISE = re.compile(r"utm_.*|.*offset|.*limit|page(index|no|_no|num)?|currentpage", re.I)  # page_id(글 번호)는 남긴다
+
+
+def _canon(url: str) -> str:
+    """같은 글을 같은 id로: 목록 위치·추적용 쿼리(article.offset, articleLimit, page, utm_…)와 끝 '/'를 뺀다."""
+    u = urlparse(url)
+    query = urlencode([(k, v) for k, v in parse_qsl(u.query, keep_blank_values=True) if not _NOISE.fullmatch(k)])
+    return urlunparse(u._replace(query=query, fragment="", path=u.path.rstrip("/")))
+
+
+def _web(client, query: str, as_of: str, sources: list[str], who: str = "", about: str = "") -> tuple[str, set[str]]:
+    """①웹 검색. (찾은 글, 실제로 본 링크들)을 돌려준다. 실패하면 ("", set())."""
+    search = {"type": "web_search_20260209", "name": "web_search", "max_uses": 5}
+    tools = [search]
+    ask_text = f"관심 분야: {query}\n기준일: {as_of}" + (f"\n사용자: {who}" if who else "") + (f"\n찾는 기준:\n{about.strip()}" if about.strip() else "")
+    if sources:
+        search["allowed_domains"] = sorted({_host(u) for u in sources if _host(u)})
+        tools.append({"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": len(sources) + 5})
+        ask_text += "\n먼저 아래 페이지를 읽고, 그 안의 공고 위주로 찾아라:\n" + "\n".join(sources)
+    messages = [{"role": "user", "content": ask_text}]
+    text, seen = [], set()
+    try:
+        for _ in range(MAX_CONTINUE + 1):
+            r = client.beta.messages.create(
+                model=MODEL, max_tokens=16000, betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+                system=SEARCH_SYSTEM, messages=messages, tools=tools, output_config={"effort": "medium"},
+            )
+            for b in r.content:
+                if b.type == "text":
+                    text.append(b.text)
+                elif b.type == "web_search_tool_result" and isinstance(b.content, list):  # 오류면 list가 아니라 객체
+                    seen.update(x.url for x in b.content if getattr(x, "url", None))
+                elif b.type == "web_fetch_tool_result" and getattr(b.content, "url", None):
+                    seen.add(b.content.url)
+            if r.stop_reason != "pause_turn":
+                break
+            messages = [messages[0], {"role": "assistant", "content": r.content}]  # 서버가 이어서 한다
+        if r.stop_reason in ("refusal", "max_tokens"):
+            return "", set()
+    except Exception:  # 키·네트워크·요청 오류 — 화면은 '못 찾음'으로 답한다
+        return "", set()
+    return "\n".join(text), seen
+
+
+def _allowed(url: str | None, seen: set[str], sources: list[str]) -> bool:
+    if not url or not url.startswith(("http://", "https://")):
+        return False
+    # 검색·읽기에서 실제로 본 사이트, 또는 정해 준 사이트 안의 글(게시판 글 링크 등)만 — 지어낸 주소는 버린다
+    return _host(url) in {_host(u) for u in seen} | {_host(s) for s in sources}
+
+
+def _items(raw: str, query: str, as_of: str, seen: set[str], sources: list[str]) -> list[dict]:
+    """②추출 결과를 판정 규칙이 읽는 공고 모양으로. 링크 검증·마감 지난 것 제외·중복 제거."""
+    try:
+        rows = json.loads(raw)["items"]
+    except (ValueError, KeyError, TypeError):
+        return []
+    out, urls = [], set()
+    for row in rows:
+        if not _allowed(row.get("url"), seen, sources) or _canon(row["url"]) in urls:
+            continue
+        row["category"] = "contest"  # _clean의 형식 검사용 — 아래에서 분야로 바꾼다
+        p = _clean(row, row["url"])
+        if p is None or (p["deadline"] and _day(p["deadline"]) < _day(as_of)):
+            continue
+        urls.add(_canon(row["url"]))
+        if p["eligibility"].get("team") is None:  # 팀 조건이 안 나온 분야(교환학생 등)에 '팀 확인 필요'를 붙이지 않는다
+            p["eligibility"].pop("team", None)
+        if not p["eligibility"]:  # 자격을 하나도 못 읽었으면 '가능'이 아니라 '확인 필요'로
+            p["eligibility"]["other"] = ["지원 자격을 공고 원문에서 확인"]
+        p.update(id="web-" + hashlib.sha1(_canon(row["url"]).encode("utf-8")).hexdigest()[:10], category=query, source="web")
+        out.append(p)
+    return out
+
+
+def _found_sources(raw: str, seen: set[str], sources: list[str]) -> list[str]:
+    """찾은 공식 페이지 중 실제로 본 사이트의 것만, 이미 아는 출처는 빼고 최대 3개."""
+    try:
+        urls = json.loads(raw).get("sources") or []
+    except (ValueError, AttributeError):
+        return []
+    known = {u.rstrip("/") for u in sources}
+    out = [u for u in dict.fromkeys(urls) if isinstance(u, str) and _allowed(u, seen, sources) and u.rstrip("/") not in known]
+    return out[:3]
+
+
+def discover(query: str, as_of: str, sources: list[str] | None = None, client=None, store_dir: Path = DISCOVER_DIR,
+             context: dict | None = None, about: str = "", known: list[dict] | None = None) -> dict:
+    """관심 분야 공고 찾기. 같은 (분야, 출처, 내 정보, 기준일)이면 저장된 결과를 그대로 돌려준다.
+    known: 이 분야에 이미 있는 카드 [{title, url}] — 같은 공고를 다른 링크로 찾으면 그 링크(=같은 id)로 맞춰 카드가 2장 되지 않게."""
+    sources = [s.strip() for s in (sources or []) if s.strip()]
+    known = [k for k in (known or []) if isinstance(k.get("url"), str) and k["url"].startswith(("http://", "https://"))][:50]
+    who = _who({k: v for k, v in (context or {}).items() if k in CONTEXT_KEYS})
+    about = (about or "")[:600]
+    path = store_dir / as_of / f"{_key(query, sources, who, about)}.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    if client is None:
+        return {"query": query, "sources": sources, "as_of": as_of, "items": [], "note": "Claude 키가 없어 웹에서 찾지 못했어요"}
+    found, seen = _web(client, query, as_of, sources, who, about)
+    seen |= {k["url"] for k in known}  # 저장된 카드 링크는 예전에 실제로 본 것
+    listed = found + ("\n\n이미 저장된 공고:\n" + "\n".join(f"- {str(k.get('title') or '')[:80]} | {k['url']}" for k in known) if known else "")
+    raw = ask(client, f"{EXTRACT_SYSTEM}\n분야: {query}\n기준일: {as_of}", [{"role": "user", "content": listed}],
+              effort="low", max_tokens=16000, schema=LIST_SCHEMA) if found else None
+    if raw is None:  # 실패는 저장하지 않는다 — 다시 시도할 수 있게
+        return {"query": query, "sources": sources, "as_of": as_of, "items": [], "note": "웹에서 찾지 못했어요. 잠시 뒤 다시 시도해 주세요"}
+    snap = {"query": query, "sources": sources, "as_of": as_of, "items": _items(raw, query, as_of, seen, sources),
+            "found_sources": _found_sources(raw, seen, sources)}
+    if not snap["items"]:  # 빈 결과는 남기지 않는다 — 하루 종일 '없음'으로 굳지 않게
+        return {**snap, "note": "지금 지원할 수 있는 공고를 찾지 못했어요"}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(snap, ensure_ascii=False, indent=1), encoding="utf-8")
+    return snap
+
+
+def load_discovered(as_of: str, store_dir: Path = DISCOVER_DIR) -> list[dict]:
+    """그날 찾아 둔 공고 전부 — 판정(check)이 id로 찾을 때 쓴다."""
+    folder = store_dir / as_of
+    if not folder.is_dir():
+        return []
+    return [p for f in sorted(folder.glob("*.json")) for p in json.loads(f.read_text(encoding="utf-8"))["items"]]

@@ -1,0 +1,20 @@
+# 비밀값 — 키는 .env에만, 저장소에는 올리지 않는다
+.env
+.env.*
+!.env.example
+
+# 설치물·빌드 결과
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+
+# 피니 애니메이션 원본(약 1GB). 앱이 쓰는 결과물은 find-web/public/finid/에 있다
+finid-animations-v*/
+pini-animations-v*/
+*.zip
+
+# Astryx 테마 편집기 미리보기(다시 만들 수 있음, 크다)
+find-web/themes/**/*.html
+find-web/themes/**/*.png

@@ -1,0 +1,670 @@
+{
+  "as_of": "2026-11-30",
+  "note": "수집 배치로 만든 스냅샷. source는 출처와 확인 시점.",
+  "items": [
+    {
+      "id": "gh-n8n-io-n8n",
+      "category": "tech",
+      "title": "n8n — Fair-code workflow automation platform with native AI capabilities. Combine visual building wi",
+      "org": "n8n-io",
+      "url": "https://github.com/n8n-io/n8n",
+      "deadline": null,
+      "summary": "Fair-code workflow automation platform with native AI capabilities. Combine visual building with custom code, self-host or cloud, 400+ integrations.",
+      "tags": [
+        "ai",
+        "apis",
+        "automation",
+        "cli",
+        "data-flow",
+        "development",
+        "integration-framework",
+        "integrations",
+        "ipaas",
+        "low-code",
+        "low-code-platform",
+        "mcp",
+        "mcp-client",
+        "mcp-server",
+        "n8n",
+        "no-code",
+        "self-hosted",
+        "typescript",
+        "workflow",
+        "workflow-automation"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ]
+      },
+      "source": "GitHub ★212575, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-google-gemini-gemini-cli",
+      "category": "tech",
+      "title": "gemini-cli — An open-source AI agent that brings the power of Gemini directly into your terminal.",
+      "org": "google-gemini",
+      "url": "https://github.com/google-gemini/gemini-cli",
+      "deadline": null,
+      "summary": "An open-source AI agent that brings the power of Gemini directly into your terminal.",
+      "tags": [
+        "ai",
+        "ai-agents",
+        "cli",
+        "gemini",
+        "gemini-api",
+        "mcp-client",
+        "mcp-server"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ],
+        "license": "Apache-2.0"
+      },
+      "source": "GitHub ★109422, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-d4vinci-scrapling",
+      "category": "tech",
+      "title": "Scrapling — 🕷️ The BEST Web Scraping framework that handles everything from a single request to a fu",
+      "org": "D4Vinci",
+      "url": "https://github.com/D4Vinci/Scrapling",
+      "deadline": null,
+      "summary": "🕷️ The BEST Web Scraping framework that handles everything from a single request to a full-scale crawl! Don't be shy, join here: https://discord.gg/EMgGbDceNQ and follow here for daily tips and tricks",
+      "tags": [
+        "ai",
+        "ai-scraping",
+        "automation",
+        "crawler",
+        "crawling",
+        "crawling-python",
+        "data",
+        "data-extraction",
+        "mcp",
+        "mcp-server",
+        "playwright",
+        "python",
+        "scraping",
+        "selectors",
+        "stealth",
+        "web-scraper",
+        "web-scraping",
+        "web-scraping-python",
+        "webscraping",
+        "xpath"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "python"
+        ],
+        "license": "BSD-3-Clause"
+      },
+      "source": "GitHub ★107210, 갱신 2026-11-29"
+    },
+    {
+      "id": "gh-koala73-worldmonitor",
+      "category": "tech",
+      "title": "worldmonitor — Real-time global intelligence dashboard. AI-powered news aggregation, geopolitical mo",
+      "org": "koala73",
+      "url": "https://github.com/koala73/worldmonitor",
+      "deadline": null,
+      "summary": "Real-time global intelligence dashboard. AI-powered news aggregation, geopolitical monitoring, and infrastructure tracking in a unified situational awareness interface",
+      "tags": [
+        "agent",
+        "ai",
+        "dashboard",
+        "gemini-cli-extension",
+        "geopolitics",
+        "mcp",
+        "mcp-server",
+        "monitoring",
+        "news",
+        "opensource",
+        "osint",
+        "palantir",
+        "situation"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ],
+        "license": "AGPL-3.0"
+      },
+      "source": "GitHub ★91358, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-ruvnet-ruflo",
+      "category": "tech",
+      "title": "ruflo — 🌊 The original agent harness. Deploy intelligent multi-player swarms, coordinate autonomous ",
+      "org": "ruvnet",
+      "url": "https://github.com/ruvnet/ruflo",
+      "deadline": null,
+      "summary": "🌊 The original agent harness. Deploy intelligent multi-player swarms, coordinate autonomous workflows, and build conversational AI systems. Features adaptive memory, self-learning intelligence, federa",
+      "tags": [
+        "agent-memory",
+        "agent-orchestration",
+        "agentic-ai",
+        "agentic-workflow",
+        "ai-agents",
+        "autonomous-agents",
+        "claude",
+        "claude-code",
+        "codex",
+        "hnsw",
+        "mcp",
+        "mcp-server",
+        "multi-agent",
+        "multi-agent-systems",
+        "plugins",
+        "rvf",
+        "swarm",
+        "swarm-intelligence",
+        "typescript",
+        "vector-search"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ],
+        "license": "MIT"
+      },
+      "source": "GitHub ★82691, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-upstash-context7",
+      "category": "tech",
+      "title": "context7 — Context7 Platform -- Up-to-date docs for AI agents",
+      "org": "upstash",
+      "url": "https://github.com/upstash/context7",
+      "deadline": null,
+      "summary": "Context7 Platform -- Up-to-date docs for AI agents",
+      "tags": [
+        "llm",
+        "mcp",
+        "mcp-server",
+        "vibe-coding"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ],
+        "license": "MIT"
+      },
+      "source": "GitHub ★65683, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-sansan0-trendradar",
+      "category": "tech",
+      "title": "TrendRadar — ⭐AI-driven public opinion & trend monitor with multi-platform aggregation, RSS, web sea",
+      "org": "sansan0",
+      "url": "https://github.com/sansan0/TrendRadar",
+      "deadline": null,
+      "summary": "⭐AI-driven public opinion & trend monitor with multi-platform aggregation, RSS, web search, MCP & smart alerts.🎯 告别信息过载，你的 AI     舆情监控助手与热点筛选工具！聚合多平台热点 + RSS 订阅 + 定时联网搜索，支持关键词与 AI 智能筛选。AI 翻译 + AI 分析简报",
+      "tags": [
+        "ai",
+        "bark",
+        "data-analysis",
+        "dingding",
+        "docker",
+        "email",
+        "feishu",
+        "hot-news",
+        "llm",
+        "mail",
+        "mcp",
+        "mcp-server",
+        "mcp-servers",
+        "news",
+        "ntfy",
+        "python",
+        "rss",
+        "trending-topics",
+        "web-search",
+        "wechat"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ],
+        "license": "GPL-3.0"
+      },
+      "source": "GitHub ★63972, 갱신 2026-11-29"
+    },
+    {
+      "id": "gh-chromedevtools-chrome-devtools-mcp",
+      "category": "tech",
+      "title": "chrome-devtools-mcp — Chrome DevTools for coding agents",
+      "org": "ChromeDevTools",
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "deadline": null,
+      "summary": "Chrome DevTools for coding agents",
+      "tags": [
+        "browser",
+        "chrome",
+        "chrome-devtools",
+        "debugging",
+        "devtools",
+        "mcp",
+        "mcp-server",
+        "puppeteer"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ],
+        "license": "Apache-2.0"
+      },
+      "source": "GitHub ★59910, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-deusdata-codebase-memory-mcp",
+      "category": "tech",
+      "title": "codebase-memory-mcp — Local code intelligence for developers and AI agents. Connect code, docs and i",
+      "org": "DeusData",
+      "url": "https://github.com/DeusData/codebase-memory-mcp",
+      "deadline": null,
+      "summary": "Local code intelligence for developers and AI agents. Connect code, docs and infrastructure in a persistent graph, with CBM Lens, MCP tools, agent integrations and change-aware test selection.",
+      "tags": [
+        "aider",
+        "ast",
+        "claude-code",
+        "code-analysis",
+        "code-intelligence",
+        "codex",
+        "cursor",
+        "cypher",
+        "developer-tools",
+        "gemini-cli",
+        "graph-visualization",
+        "kilocode",
+        "knowledge-graph",
+        "mcp",
+        "mcp-server",
+        "model-context-protocol",
+        "opencode",
+        "sqlite",
+        "tree-sitter",
+        "windsurf"
+      ],
+      "requirements": {
+        "cost": "free",
+        "license": "MIT"
+      },
+      "source": "GitHub ★49363, 갱신 2026-11-29"
+    },
+    {
+      "id": "gh-reactive-resume-reactive-resume",
+      "category": "tech",
+      "title": "reactive-resume — A one-of-a-kind resume builder that keeps your privacy in mind. Completely secure,",
+      "org": "reactive-resume",
+      "url": "https://github.com/reactive-resume/reactive-resume",
+      "deadline": null,
+      "summary": "A one-of-a-kind resume builder that keeps your privacy in mind. Completely secure, customizable, portable, open-source and free forever. Try it out today!",
+      "tags": [
+        "agent-skills",
+        "ai",
+        "dsh-plugin",
+        "hacktoberfest",
+        "javascript",
+        "mcp-server",
+        "react",
+        "resume-builder",
+        "self-hosted",
+        "typescript"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ],
+        "license": "MIT"
+      },
+      "source": "GitHub ★46234, 갱신 2026-11-27"
+    },
+    {
+      "id": "gh-career-ops-hq-career-ops",
+      "category": "tech",
+      "title": "career-ops — Open-source AI job search agent and job finder: scan job boards, score each job 1-5 aga",
+      "org": "career-ops-hq",
+      "url": "https://github.com/career-ops-hq/career-ops",
+      "deadline": null,
+      "summary": "Open-source AI job search agent and job finder: scan job boards, score each job 1-5 against your CV before you apply, tailor an ATS-friendly resume and cover letter, get interview prep and an applicat",
+      "tags": [
+        "agent-skills",
+        "ai-agent",
+        "ai-job-search",
+        "ats",
+        "career",
+        "career-ops",
+        "claude-code",
+        "claude-code-plugin",
+        "claude-plugin",
+        "cover-letter",
+        "cv",
+        "gemini-cli-extension",
+        "good-first-issue",
+        "interview-preparation",
+        "job-application",
+        "job-hunting",
+        "job-search",
+        "latex",
+        "open-source",
+        "resume"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ],
+        "license": "MIT"
+      },
+      "source": "GitHub ★85674, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-hesreallyhim-awesome-claude-code",
+      "category": "tech",
+      "title": "awesome-claude-code — A hand-picked collection of the finest of resources for the most awesome of ag",
+      "org": "hesreallyhim",
+      "url": "https://github.com/hesreallyhim/awesome-claude-code",
+      "deadline": null,
+      "summary": "A hand-picked collection of the finest of resources for the most awesome of agents, Claude Code, the undisputed champion of coding companions, from the unstoppable team at Anthropic PBC (no affiliatio",
+      "tags": [
+        "agent-skills",
+        "agentic-code",
+        "agentic-coding",
+        "ai-workflow-optimization",
+        "ai-workflows",
+        "anthropic",
+        "anthropic-claude",
+        "awesome",
+        "awesome-claude-code",
+        "awesome-list",
+        "awesome-lists",
+        "awesome-resources",
+        "claude",
+        "claude-code",
+        "coding-agent",
+        "coding-agents",
+        "coding-assistant",
+        "coding-assistants",
+        "llm"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "python"
+        ]
+      },
+      "source": "GitHub ★59092, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-sickn33-agentic-awesome-skills",
+      "category": "tech",
+      "title": "agentic-awesome-skills — 3,000+ reusable AI agent skills for Claude Code, Codex, Cursor and Gemini C",
+      "org": "sickn33",
+      "url": "https://github.com/sickn33/agentic-awesome-skills",
+      "deadline": null,
+      "summary": "3,000+ reusable AI agent skills for Claude Code, Codex, Cursor and Gemini CLI. AAS Core adds local catalog discovery, agent-owned selection and plan preview. CLI, MCP and plugins.",
+      "tags": [
+        "agent-skills",
+        "agentic-skills",
+        "ai-agent-skills",
+        "ai-agents",
+        "ai-coding",
+        "ai-workflows",
+        "antigravity",
+        "antigravity-skills",
+        "claude-code",
+        "claude-code-skills",
+        "codex-cli",
+        "codex-skills",
+        "cursor",
+        "cursor-skills",
+        "developer-tools",
+        "gemini-cli",
+        "gemini-skills",
+        "kiro",
+        "mcp",
+        "skill-library"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "python"
+        ],
+        "license": "MIT"
+      },
+      "source": "GitHub ★50590, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-anthropics-claude-plugins-official",
+      "category": "tech",
+      "title": "claude-plugins-official — Official, Anthropic-managed directory of high quality Claude Code Plugins.",
+      "org": "anthropics",
+      "url": "https://github.com/anthropics/claude-plugins-official",
+      "deadline": null,
+      "summary": "Official, Anthropic-managed directory of high quality Claude Code Plugins.",
+      "tags": [
+        "claude-code",
+        "mcp",
+        "skills"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "python"
+        ],
+        "license": "Apache-2.0"
+      },
+      "source": "GitHub ★48743, 갱신 2026-11-29"
+    },
+    {
+      "id": "gh-wshobson-agents",
+      "category": "tech",
+      "title": "agents — Plugins, agents, skills, and commands for Claude Code, Codex CLI, Cursor, OpenCode, Antigra",
+      "org": "wshobson",
+      "url": "https://github.com/wshobson/agents",
+      "deadline": null,
+      "summary": "Plugins, agents, skills, and commands for Claude Code, Codex CLI, Cursor, OpenCode, Antigravity CLI, GitHub Copilot, and Pi, written once in Markdown and adapted to each tool by generators with valida",
+      "tags": [
+        "agent-skills",
+        "agentic-ai",
+        "ai-agents",
+        "anthropic",
+        "antigravity",
+        "claude",
+        "claude-code",
+        "claude-code-marketplace",
+        "claude-code-plugin",
+        "claude-skills",
+        "codex",
+        "coding-agents",
+        "cursor",
+        "cursor-rules",
+        "github-copilot",
+        "mcp",
+        "multi-agent",
+        "opencode",
+        "pi-coding-agent",
+        "subagents"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "python"
+        ],
+        "license": "MIT"
+      },
+      "source": "GitHub ★43083, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-mksglu-context-mode",
+      "category": "tech",
+      "title": "context-mode — Free, local plugin that keeps tool output out of your coding agent's context window. ",
+      "org": "mksglu",
+      "url": "https://github.com/mksglu/context-mode",
+      "deadline": null,
+      "summary": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemin",
+      "tags": [
+        "antigravity",
+        "claude",
+        "claude-code",
+        "claude-code-hooks",
+        "claude-code-plugins",
+        "claude-code-skill",
+        "codex",
+        "codex-cli",
+        "context-mode",
+        "copilot",
+        "cursor-plugin",
+        "kiro",
+        "mcp",
+        "mcp-server",
+        "mcp-tools",
+        "openclaw",
+        "opencode",
+        "pi-agent",
+        "skills",
+        "zed-extension"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ]
+      },
+      "source": "GitHub ★34621, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-alirezarezvani-claude-skills",
+      "category": "tech",
+      "title": "claude-skills — 410 Claude Code skills & agent skills & plugins (120+ Agents, custom commands, 410+ ",
+      "org": "alirezarezvani",
+      "url": "https://github.com/alirezarezvani/claude-skills",
+      "deadline": null,
+      "summary": "410 Claude Code skills & agent skills & plugins (120+ Agents, custom commands, 410+ skills, customizable references, scripts)for Claude Code, Codex, Gemini CLI, Cursor, and 8 more coding agents — engi",
+      "tags": [
+        "agent-plugins",
+        "agent-skills",
+        "agentic-ai",
+        "ai-coding-agent",
+        "anthropic-claude",
+        "claude-ai",
+        "claude-code",
+        "claude-code-plugins",
+        "claude-code-skills",
+        "claude-skills",
+        "codex-skills",
+        "coding-agent-plugins",
+        "cursor-skills",
+        "developer-tools",
+        "gemini-cli-skills",
+        "openai-codex",
+        "openclaw",
+        "openclaw-plugins",
+        "openclaw-skills",
+        "prompt-engineering"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "python"
+        ],
+        "license": "MIT"
+      },
+      "source": "GitHub ★30684, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-jarrodwatts-claude-hud",
+      "category": "tech",
+      "title": "claude-hud — A Claude Code plugin that shows what's happening - context usage, active tools, running",
+      "org": "jarrodwatts",
+      "url": "https://github.com/jarrodwatts/claude-hud",
+      "deadline": null,
+      "summary": "A Claude Code plugin that shows what's happening - context usage, active tools, running agents, and todo progress",
+      "tags": [
+        "anthropic",
+        "claude",
+        "claude-code",
+        "cli",
+        "plugin",
+        "statusline",
+        "typescript"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ],
+        "license": "MIT"
+      },
+      "source": "GitHub ★29332, 갱신 2026-11-30"
+    },
+    {
+      "id": "gh-othmanadi-planning-with-files",
+      "category": "tech",
+      "title": "planning-with-files — Persistent file-based planning for AI coding agents and long-running tasks. Cr",
+      "org": "OthmanAdi",
+      "url": "https://github.com/OthmanAdi/planning-with-files",
+      "deadline": null,
+      "summary": "Persistent file-based planning for AI coding agents and long-running tasks. Crash-proof markdown plans, session recovery after /clear and compaction, per-turn re-injection against context rot, determi",
+      "tags": [
+        "agent-skills",
+        "autonomous-agents",
+        "claude",
+        "claude-code",
+        "claude-code-skills",
+        "claude-skills",
+        "codex",
+        "coding-agent",
+        "context-engineering",
+        "context-rot",
+        "cursor",
+        "github-copilot",
+        "hermes-plugin",
+        "hermes-skill",
+        "llm-agents",
+        "long-running-agents",
+        "manus",
+        "multi-agent-systems",
+        "planning",
+        "session-recovery"
+      ],
+      "requirements": {
+        "cost": "free",
+        "license": "MIT"
+      },
+      "source": "GitHub ★28307, 갱신 2026-11-28"
+    },
+    {
+      "id": "gh-everyinc-compound-engineering-plugin",
+      "category": "tech",
+      "title": "compound-engineering-plugin — Official Compound Engineering plugin for Claude Code, Codex, Cursor, a",
+      "org": "EveryInc",
+      "url": "https://github.com/EveryInc/compound-engineering-plugin",
+      "deadline": null,
+      "summary": "Official Compound Engineering plugin for Claude Code, Codex, Cursor, and more",
+      "tags": [
+        "compound",
+        "engineering"
+      ],
+      "requirements": {
+        "cost": "free",
+        "runtimes": [
+          "node"
+        ],
+        "license": "MIT"
+      },
+      "source": "GitHub ★26276, 갱신 2026-11-30"
+    }
+  ]
+}
