@@ -21,7 +21,9 @@ WEB_DIST = Path(__file__).resolve().parents[2] / "find-web" / "dist"
 def http_options() -> tuple[str, int, TransportSecuritySettings | None]:
     hosts = [h.strip() for h in os.environ.get("FIND_ALLOWED_HOSTS", "").split(",") if h.strip()]
     security = None
-    if hosts:  # 공개 도메인으로 배포할 때만 — 기본은 MCP 서버의 localhost 보호 그대로
+    if hosts == ["*"]:  # 빌더 컨테이너처럼 바깥 주소를 미리 모를 때 — 호스트 검사를 끈다(인증은 각 도구·API가 따로)
+        security = TransportSecuritySettings(enable_dns_rebinding_protection=False)
+    elif hosts:  # 공개 도메인으로 배포할 때만 — 기본은 MCP 서버의 localhost 보호 그대로
         origins = [f"https://{h.split(':')[0]}" for h in hosts] + [f"http://{h.split(':')[0]}" for h in hosts]
         security = TransportSecuritySettings(allowed_hosts=hosts, allowed_origins=origins)
     return os.environ.get("HOST", "127.0.0.1"), int(os.environ.get("PORT", "8000")), security

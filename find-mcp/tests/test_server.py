@@ -70,3 +70,9 @@ async def test_tools_are_callable_over_mcp():
     res = await server.mcp.call_tool("search", {"as_of": AS_OF, "category": "tech", "query": "python"})
     assert not res.is_error
     assert "tech-scrapling" in json.dumps(res.model_dump(), ensure_ascii=False)
+
+
+def test_find_as_of_pins_the_day(monkeypatch):
+    monkeypatch.setenv("FIND_AS_OF", AS_OF)
+    assert server.search(as_of="2027-01-01", category="contest") == server.search(category="contest")
+    assert server.search(category="contest")  # 심사 날짜가 흘러도 기준일 공고가 보인다

@@ -34,3 +34,9 @@ def test_serves_web_build_and_keeps_api(tmp_path, monkeypatch):
 def test_without_web_build_api_still_works(tmp_path):
     with TestClient(build_app(web_dist=tmp_path / "missing"), base_url="http://127.0.0.1:8000") as c:
         assert c.get("/api/search", params={"as_of": "2026-12-10"}).status_code == 200
+
+
+def test_star_allows_any_host(monkeypatch):
+    monkeypatch.setenv("FIND_ALLOWED_HOSTS", "*")
+    _, _, security = http_options()
+    assert security.enable_dns_rebinding_protection is False

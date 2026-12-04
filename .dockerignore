@@ -1,0 +1,7 @@
+# 허용 목록 방식 — 서버에 필요한 것만 이미지에 들어간다(.env·웹앱·애니메이션은 절대 안 들어감)
+*
+!find-mcp/pyproject.toml
+!find-mcp/uv.lock
+!find-mcp/find
+!find-mcp/data
+**/__pycache__

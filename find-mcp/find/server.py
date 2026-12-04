@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import sys
+from datetime import date
 
 import anyio
 from mcp.server.mcpserver import MCPServer
@@ -31,7 +32,7 @@ mcp = MCPServer(
     "find",
     instructions=(
         "피니드는 공모전·인턴(지원서)·기술 소식을 모아 사용자 조건으로 판정한다. "
-        "as_of(YYYY-MM-DD)가 같으면 결과도 같다. 판정(check) 전에는 사용할 프로필을 사용자에게 "
+        "as_of(YYYY-MM-DD)가 같으면 결과도 같다(비우면 서버 기준일). 판정(check) 전에는 사용할 프로필을 사용자에게 "
         "'이 정보로 판정할게요'로 확인받고, 빠진 항목만 물어본다. 프로필은 서버에 저장되지 않는다."
     ),
 )
@@ -45,6 +46,11 @@ _JUDGE = {c["id"]: c["judge"] for c in CATEGORIES}
 _BRIEF = ("id", "category", "title", "org", "deadline", "deadline_text", "summary", "url")
 
 
+def _day(as_of: str = "") -> str:
+    """기준일. FIND_AS_OF가 있으면 그것이 이긴다 — 심사 중 날짜가 흘러도 데모 공고(마감 12/11 등)가 안 사라지게."""
+    return os.environ.get("FIND_AS_OF") or as_of or date.today().isoformat()
+
+
 @mcp.tool()
 def list_categories() -> list[dict]:
     """피니드가 다루는 카테고리 목록과 각 카테고리의 판정 방식."""
@@ -52,17 +58,18 @@ def list_categories() -> list[dict]:
 
 
 @mcp.tool()
-def search(as_of: str, category: str | None = None, query: str | None = None) -> list[dict]:
+def search(as_of: str = "", category: str | None = None, query: str | None = None) -> list[dict]:
     """as_of 날짜 기준으로 마감이 안 지난 항목을 마감순으로 찾는다.
 
     category: job | contest | tech (없으면 전체). query: 공백으로 나눈 단어가 모두 들어간 항목만.
     """
+    as_of = _day(as_of)
     items = load_snapshot(as_of)["items"]
     return [{k: p.get(k) for k in _BRIEF} for p in _search(items, as_of, category, query)]
 
 
 @mcp.tool()
-def check(profile: dict, ids: list[str], as_of: str) -> list[dict]:
+def check(profile: dict, ids: list[str], as_of: str = "") -> list[dict]:
     """항목들을 내 조건으로 판정한다. 지원서·공모전은 자격, 기술은 적용 가능 여부, 그리고 일정 충돌.
 
     profile 예: {"age": 23, "student": true, "grade": 3, "major": "소프트웨어학과", "solo": true,
@@ -70,6 +77,7 @@ def check(profile: dict, ids: list[str], as_of: str) -> list[dict]:
                  "env": {"os": "windows", "runtimes": ["python", "node"], "free_only": true}}
     verdict: 가능 / 확인 필요 / 불가, reasons마다 근거 문장(text).
     """
+    as_of = _day(as_of)
     by_id = {p["id"]: p for p in load_snapshot(as_of)["items"] + load_discovered(as_of)}
     return [_judge(profile, by_id[i], as_of) if i in by_id else {"id": i, "error": f"{as_of} 스냅샷에 없는 항목"} for i in ids]
 
@@ -80,11 +88,12 @@ def _judge(profile: dict, p: dict, as_of: str) -> dict:
 
 
 @mcp.tool()
-def analyze_posting(text: str, profile: dict, as_of: str) -> dict:
+def analyze_posting(text: str, profile: dict, as_of: str = "") -> dict:
     """붙여 넣은 공고 본문(또는 링크가 든 글)을 고정 스키마로 추출해 바로 판정한다. 결과 모양은 check와 같다.
 
     Claude가 있으면 Claude로 추출(같은 본문이면 같은 결과), 없으면 정규식 규칙으로 추출(source로 구분).
     """
+    as_of = _day(as_of)
     p = refine(text, as_of, client=default_client())
     return {**_judge(profile, p, as_of), "source": p["source"]}
 
@@ -110,7 +119,7 @@ def assist(card: dict, kind: str, message: str = "", history: list[dict] | None 
 
 
 @mcp.tool()
-def discover(query: str, as_of: str, sources: list[str] | None = None, profile: dict | None = None, about: str = "",
+def discover(query: str, as_of: str = "", sources: list[str] | None = None, profile: dict | None = None, about: str = "",
              known: list[dict] | None = None) -> dict:
     """정해진 출처가 없는 관심 분야(예: 교환학생)의 공고를 웹에서 찾는다.
 
@@ -119,7 +128,7 @@ def discover(query: str, as_of: str, sources: list[str] | None = None, profile: 
     같은 (query, sources, 학교·전공·학년, as_of)면 저장된 결과를 그대로 돌려준다. 찾은 항목은 check에 id로 넘겨 판정한다.
     known은 이 분야에 이미 있는 카드 [{title, url}] — 같은 공고를 다른 링크로 찾으면 그 링크로 맞춰 중복 카드를 막는다.
     """
-    return _discover(query, as_of, sources, client=default_client(), context=profile, about=about, known=known)
+    return _discover(query, _day(as_of), sources, client=default_client(), context=profile, about=about, known=known)
 
 
 @mcp.tool()
@@ -129,9 +138,9 @@ def draft_category(text: str) -> dict:
 
 
 @mcp.tool()
-def extract_profile(text: str, as_of: str) -> dict:
+def extract_profile(text: str, as_of: str = "") -> dict:
     """사용자가 자기 정보를 말하면 판정용 프로필의 바뀐 칸만 뽑는다 {changes, source}. 서버는 저장하지 않는다."""
-    return _extract_profile(text, as_of, client=default_client())
+    return _extract_profile(text, _day(as_of), client=default_client())
 
 
 @mcp.tool()
@@ -153,9 +162,9 @@ def decide(item_id: str, decision: str | None, token: str = "") -> dict:
 
 
 @mcp.tool()
-def export_ics(ids: list[str], as_of: str) -> str:
+def export_ics(ids: list[str], as_of: str = "") -> str:
     """고른 항목들의 마감을 캘린더(.ics) 텍스트로. 마감이 없는 항목은 빠진다."""
-    wanted = set(ids)
+    wanted, as_of = set(ids), _day(as_of)
     return to_ics([p for p in load_snapshot(as_of)["items"] if p["id"] in wanted], as_of)
 
 
