@@ -117,10 +117,19 @@ def _deadline_label(p: dict) -> str:
     return f"{d.month}/{d.day}({_WEEK[d.weekday()]}) {d:%H:%M}" + (" (원문 확인 필요)" if unsure else "")
 
 
+def _d_day(p: dict, as_of: str) -> str:
+    """기준일에서 마감까지 남은 날. 기준일이 고정이라 같은 질문이면 늘 같다."""
+    if not p.get("deadline"):
+        return ""
+    n = (datetime.fromisoformat(p["deadline"]).date() - date.fromisoformat(as_of[:10])).days
+    return "D-day" if n == 0 else f"D-{n}" if n > 0 else "마감 지남"
+
+
 def _judge(profile: dict, p: dict, as_of: str) -> dict:
     judge = check_applicability if _JUDGE.get(p["category"]) == "applicability" else check_eligibility
     judged, conflicts = judge(profile, p), check_conflicts(profile, [p], as_of)
-    return {**{k: p.get(k) for k in _BRIEF}, "deadline_label": _deadline_label(p), **judged, "conflicts": conflicts,
+    return {**{k: p.get(k) for k in _BRIEF}, "deadline_label": _deadline_label(p), "d_day": _d_day(p, as_of),
+            **judged, "conflicts": conflicts,
             **score(profile, p, judged, conflicts, as_of)}
 
 

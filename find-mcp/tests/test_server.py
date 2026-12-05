@@ -102,3 +102,12 @@ def test_recommend_groups_by_score():
     g = {c["id"]: (c["group"], c["score"]) for c in r["items"]}
     assert g["sjcu-ai-spark-contest-2026"] == ("안 돼요", None)  # 마감이 기말 중
     assert g["sjcu-genai-agent-contest-2026"] == ("높음", 86)  # 기말 뒤 10일/필요 14일 → 36, 확인할 것 없음 → 50
+
+
+def test_recommend_gives_d_day_from_pinned_day():
+    r = server.recommend(ME, "contest", None, "2026-12-15")
+    d = {c["id"]: c["d_day"] for c in r["items"]}
+    assert d["sjcu-genai-agent-contest-2026"] == "D-16"  # 12/15 → 12/31
+    assert d["superb-ai-bdai-vision-hackathon-2"] == "D-26"
+    assert server._d_day({"deadline": "2026-12-15T23:59:00+09:00"}, "2026-12-15") == "D-day"
+    assert server._d_day({}, "2026-12-15") == ""

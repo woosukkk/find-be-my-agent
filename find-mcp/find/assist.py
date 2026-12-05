@@ -24,7 +24,8 @@ _IDEAS = {
 
 def checklist(card: dict) -> list[str]:
     """카드의 판정 결과로 만든 할 일 목록. 같은 카드면 늘 같다."""
-    out = [f"마감: {card.get('deadline_label') or card.get('deadline_text') or '표기 없음 — 원문 확인'}"]
+    dl = card.get('deadline_label') or card.get('deadline_text') or '표기 없음 — 원문 확인'
+    out = [f"마감: {dl}" + (f" ({card['d_day']})" if card.get('d_day') else "")]
     if card.get("free_days") is not None and card.get("need_days"):  # recommend가 계산해 준 준비일
         kind = f" — {card['prep_kind']}" if card.get("prep_kind") else ""
         out.append(f"준비: 바쁜 기간을 빼고 준비할 수 있는 날 {card['free_days']}일, 필요 {card['need_days']}일{kind}")
