@@ -153,3 +153,38 @@ def check_conflicts(profile: dict, postings: list[dict], as_of: str) -> list[dic
                 if ev.get("attend") and start <= d <= end:
                     warn(p, "event_in_busy", f"{ev['name']}({d:%m/%d}, 참석 필수)이 {name} 중")
     return out
+
+
+# --- 막힘 → 점수 → 묶음 (같은 입력이면 같은 숫자) ---
+PREP_DEFAULT = {"contest": 14, "job": 2}  # 공고에 prep이 없을 때 필요 준비일
+GROUPS = ("해볼 만해요", "빠듯해요", "어려워요")
+
+
+def free_days(profile: dict, deadline: str, as_of: str) -> int:
+    """기준일~마감일(둘 다 포함) 중 바쁜 기간이 아닌 날 수."""
+    today, dl = _day(as_of), _day(deadline)
+    busy = [(_day(b["start"]), _day(b["end"])) for b in profile.get("busy") or [] if b.get("start") and b.get("end")]
+    return sum(not any(s <= today + timedelta(d) <= e for s, e in busy) for d in range((dl - today).days + 1))
+
+
+def score(profile: dict, posting: dict, judged: dict, conflicts: list[dict], as_of: str) -> dict:
+    """1단계 막힘(자격 불가·마감이나 필수 일정이 바쁜 기간 중·준비할 날 0일) → 어려워요.
+    2단계 점수 100 = 여유 60 × min(1, 남은 준비일 ÷ 필요 준비일) + 확실성 (40 − 확인할 조건 수 × 10).
+    70 이상 해볼 만해요, 40~69 빠듯해요, 40 미만 어려워요."""
+    prep = posting.get("prep") or {}
+    need = prep.get("days") or PREP_DEFAULT.get(posting.get("category"), 0)
+    free = free_days(profile, posting["deadline"], as_of) if posting.get("deadline") else None
+    out = {"need_days": need or None, "prep_kind": prep.get("kind") or ("기본값" if need else None), "free_days": free}
+
+    block = next((r["text"] for r in judged["reasons"] if r["ok"] is False), None)
+    block = block or next((c["text"].split(": ", 1)[-1] for c in conflicts if c["kind"] in ("deadline_in_busy", "event_in_busy")), None)
+    if block is None and free == 0:
+        block = "마감까지 바쁜 기간을 빼면 준비할 날이 0일"
+    if block:
+        return {**out, "blocked": block, "score": None, "group": GROUPS[2]}
+
+    room = 60 if free is None or not need else round(60 * min(1, free / need))
+    sure = max(0, 40 - 10 * sum(r["ok"] is None for r in judged["reasons"]))
+    total = room + sure
+    return {**out, "blocked": None, "score": total, "score_parts": {"여유": room, "확실성": sure},
+            "group": GROUPS[0] if total >= 70 else GROUPS[1] if total >= 40 else GROUPS[2]}

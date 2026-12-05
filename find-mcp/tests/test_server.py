@@ -84,3 +84,21 @@ def test_recommend_finds_and_judges_in_one_call():
     assert out["as_of"] == AS_OF and sum(out["counts"].values()) == len(verdicts)
     assert verdicts == sorted(verdicts, key=server._ORDER.get)  # 가능 → 확인 필요 → 불가
     assert next(c for c in out["items"] if c["id"] == "lg-aimers-10")["verdict"] == "불가"
+
+
+def test_recommend_same_list_for_english_or_korean_query():
+    a = [c["id"] for c in server.recommend({}, "contest", "hackathon", AS_OF)["items"]]
+    b = [c["id"] for c in server.recommend({}, "contest", "해커톤", AS_OF)["items"]]
+    assert a and a == b
+
+
+def test_recommend_falls_back_to_whole_category_when_query_misses():
+    r = server.recommend({}, "contest", "삼성", AS_OF)
+    assert r["query_matched"] is False and r["items"] == server.recommend({}, "contest", None, AS_OF)["items"]
+
+
+def test_recommend_groups_by_score():
+    r = server.recommend({**ME, "busy": [{"name": "기말고사", "start": "2026-12-15", "end": "2026-12-21"}]}, "contest", None, "2026-12-15")
+    g = {c["id"]: (c["group"], c["score"]) for c in r["items"]}
+    assert g["sjcu-ai-spark-contest-2026"] == ("어려워요", None)  # 마감이 기말 중
+    assert g["lg-aimers-10"][0] == "빠듯해요"  # 기말 뒤 1일, 필요 2일

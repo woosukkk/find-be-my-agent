@@ -3,7 +3,7 @@
   "note": "데모·테스트용 고정 스냅샷. 공개 공고를 요약했고 원문 링크를 둔다. source는 정보 출처와 확인 시점.",
   "items": [
     {
-      "id": "be-my-agent-2026",
+      "id": "be-my-agent-2026", "prep": {"days": 14, "kind": "개발·배포 결과물"},
       "category": "contest",
       "title": "2026 비 마이 에이전트(Be My Agent) — AI 에이전트·MCP 공모전",
       "org": "과기정통부·NIA / 카카오",
@@ -17,7 +17,7 @@
       "source": "대회 페이지 직접 확인 2026-11-30"
     },
     {
-      "id": "sjcu-ai-service-dev-contest-2026-2",
+      "id": "sjcu-ai-service-dev-contest-2026-2", "prep": {"days": 14, "kind": "실행되는 서비스"},
       "category": "contest",
       "title": "세종사이버대 AI서비스개발 공모전 (2026 2차)",
       "org": "세종사이버대학교",
@@ -31,7 +31,7 @@
       "source": "미르 리포트 2026-11-25"
     },
     {
-      "id": "hackon-ai-game-hackathon-2026",
+      "id": "hackon-ai-game-hackathon-2026", "prep": {"days": 7, "kind": "1분 영상"},
       "category": "contest",
       "title": "HACK:ON AI Game Hackathon 2026",
       "org": "Trip-Pups / HACK:ON",
@@ -44,7 +44,7 @@
       "source": "미르 리포트 2026-11-26 (콘테스트코리아 요약 기준, 주최 원문 확인 필요)"
     },
     {
-      "id": "smartcity-ai-idea-track01-2026",
+      "id": "smartcity-ai-idea-track01-2026", "prep": {"days": 7, "kind": "아이디어 기획서"},
       "category": "contest",
       "title": "2026 국가시범도시 AI 아이디어·기술 공모전 (Track 01)",
       "org": "국가시범도시",
@@ -57,7 +57,7 @@
       "source": "미르 리포트 2026-11-24 (자격 원문 확인 필요)"
     },
     {
-      "id": "sjcu-ai-spark-contest-2026",
+      "id": "sjcu-ai-spark-contest-2026", "prep": {"days": 7, "kind": "3분 영상"},
       "category": "contest",
       "title": "세종사이버대 전국민 AI 공모전 「AI 불씨」 (AI 활용 부문)",
       "org": "세종사이버대학교",
@@ -71,7 +71,7 @@
       "source": "미르 리포트 2026-11-25"
     },
     {
-      "id": "hai-hecto-wallet-challenge-2026",
+      "id": "hai-hecto-wallet-challenge-2026", "prep": {"days": 14, "kind": "해커톤 결과물"},
       "category": "contest",
       "title": "2026 HAI Hecto AI × Wallet Service Challenge",
       "org": "헥토",
@@ -84,7 +84,7 @@
       "source": "미르 리포트 2026-11-24 (페이지 본문 확인 실패 — 자격 원문 확인 필요)"
     },
     {
-      "id": "lg-aimers-10",
+      "id": "lg-aimers-10", "prep": {"days": 2, "kind": "교육 신청서"},
       "category": "contest",
       "title": "LG Aimers 10기 (무료 AI 교육 + LG AI 해커톤)",
       "org": "LG",
@@ -97,7 +97,7 @@
       "source": "미르 리포트 2026-11-26 (공식 페이지 접속 실패)"
     },
     {
-      "id": "sjcu-genai-agent-contest-2026",
+      "id": "sjcu-genai-agent-contest-2026", "prep": {"days": 14, "kind": "작동하는 서비스·영상·소스"},
       "category": "contest",
       "title": "세종사이버대 생성형 AI·AI 에이전트 활용 공모전",
       "org": "세종사이버대 AI응용소프트웨어공학과",
@@ -110,7 +110,7 @@
       "source": "미르 리포트 2026-11-28"
     },
     {
-      "id": "superb-ai-bdai-vision-hackathon-2",
+      "id": "superb-ai-bdai-vision-hackathon-2", "prep": {"days": 14, "kind": "해커톤 결과물"},
       "category": "contest",
       "title": "2027 제2회 Superb AI × BDAI Vision AI 해커톤",
       "org": "Superb AI · BDAI",

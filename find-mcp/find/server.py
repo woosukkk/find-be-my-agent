@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import sys
-from datetime import date
+from datetime import date, datetime
 
 import anyio
 from mcp.server.mcpserver import MCPServer
@@ -26,7 +26,7 @@ from find.discover import discover as _discover, load_discovered
 from find.llm import default_client
 from find.profile import extract_profile as _extract_profile
 from find.refine import refine
-from find.rules import check_applicability, check_conflicts, check_eligibility
+from find.rules import GROUPS, check_applicability, check_conflicts, check_eligibility, score
 
 mcp = MCPServer(
     "find",
@@ -87,21 +87,41 @@ _ORDER = {"가능": 0, "확인 필요": 1, "불가": 2}
 
 @mcp.tool()
 def recommend(profile: dict | None = None, category: str | None = None, query: str | None = None, as_of: str = "") -> dict:
-    """찾기와 판정을 한 번에. 마감이 안 지난 항목을 찾아 내 조건으로 판정하고 가능 → 확인 필요 → 불가 순(같으면 마감순)으로 돌려준다.
+    """찾기와 판정을 한 번에. 마감이 안 지난 항목을 찾아 내 조건으로 판정하고, 묶음(해볼 만해요 → 빠듯해요 → 어려워요) → 점수 높은 순 → 마감순으로 돌려준다.
 
     "내가 낼 수 있는 공모전", "지원 가능한 인턴", "쓸 만한 개발 도구 소식"처럼 찾고 따지는 질문은 이 도구 하나로 끝난다.
     profile은 check와 같은 모양이고 모르는 칸은 빼면 된다(그 조건은 '확인 필요'). category: job | contest | tech (없으면 전체).
-    query: 공백으로 나눈 단어가 모두 들어간 항목만. 결과: {as_of(기준일), counts, items[check 결과와 같은 모양]}.
+    query: 공고 이름의 핵심 단어(별칭 포함). 맞는 항목이 없으면 query 없이 그 분야 전체를 돌려주고 query_matched=false.
+    항목마다 group(묶음)·score(100점, 막히면 null)·blocked(막힌 이유)·free_days(남은 준비일)·need_days(필요 준비일).
+    결과: {as_of(기준일), query_matched, counts(묶음별), items}.
     """
     as_of = _day(as_of)
-    ids = [p["id"] for p in search(as_of, category, query)]
-    items = sorted(check(profile or {}, ids, as_of), key=lambda c: _ORDER.get(c.get("verdict"), 3))  # 안정 정렬이라 마감순 유지
-    return {"as_of": as_of, "counts": {v: sum(c.get("verdict") == v for c in items) for v in _ORDER}, "items": items}
+    found = search(as_of, category, query)
+    matched = bool(found) or not query
+    if not found and query:
+        found = search(as_of, category)
+    items = sorted(check(profile or {}, [p["id"] for p in found], as_of),
+                   key=lambda c: (GROUPS.index(c["group"]) if c.get("group") in GROUPS else 3, -(c.get("score") or 0)))  # 안정 정렬이라 마감순 유지
+    return {"as_of": as_of, "query_matched": matched, "counts": {g: sum(c.get("group") == g for c in items) for g in GROUPS}, "items": items}
+
+
+_WEEK = "월화수목금토일"
+
+
+def _deadline_label(p: dict) -> str:
+    """답에 그대로 쓰는 마감 표기. 요일 계산을 모델에 맡기지 않는다."""
+    if not p.get("deadline"):
+        return p.get("deadline_text") or ""
+    d = datetime.fromisoformat(p["deadline"])
+    unsure = any(w in (p.get("deadline_text") or "") for w in ("시각 확인", "미확인"))
+    return f"{d.month}/{d.day}({_WEEK[d.weekday()]}) {d:%H:%M}" + (" (원문 확인 필요)" if unsure else "")
 
 
 def _judge(profile: dict, p: dict, as_of: str) -> dict:
     judge = check_applicability if _JUDGE.get(p["category"]) == "applicability" else check_eligibility
-    return {**{k: p.get(k) for k in _BRIEF}, **judge(profile, p), "conflicts": check_conflicts(profile, [p], as_of)}
+    judged, conflicts = judge(profile, p), check_conflicts(profile, [p], as_of)
+    return {**{k: p.get(k) for k in _BRIEF}, "deadline_label": _deadline_label(p), **judged, "conflicts": conflicts,
+            **score(profile, p, judged, conflicts, as_of)}
 
 
 @mcp.tool()

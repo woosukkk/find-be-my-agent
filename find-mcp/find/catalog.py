@@ -17,6 +17,12 @@ def load_snapshot(as_of: str, snapshot_dir: Path = SNAPSHOT_DIR) -> dict:
     return json.loads((Path(snapshot_dir) / f"{days[-1]}.json").read_text(encoding="utf-8"))
 
 
+# 같은 뜻 다른 말(영어·줄임말)을 같은 결과로. 모델이 검색어를 어떻게 뽑든 목록이 같게.
+ALIASES = {"hackathon": ("해커톤",), "해커톤": ("hackathon",), "contest": ("공모전",), "competition": ("공모전",),
+           "intern": ("인턴",), "internship": ("인턴",), "인턴": ("intern",), "agent": ("에이전트",), "에이전트": ("agent",),
+           "에이머스": ("aimers",), "에이마스": ("aimers",), "aimers": ("에이머스",)}
+
+
 def _sort_key(p: dict) -> tuple:
     return (p.get("deadline") is None, p.get("deadline") or "", p["id"])
 
@@ -32,7 +38,7 @@ def search(items: list[dict], as_of: str, category: str | None = None, query: st
         if p.get("deadline") and _day(p["deadline"]) < today:
             continue
         hay = " ".join([p.get("title", ""), p.get("summary", ""), *p.get("tags", [])]).lower()
-        if all(w in hay for w in words):
+        if all(any(x in hay for x in (w, *ALIASES.get(w, ()))) for w in words):
             out.append(p)
     return sorted(out, key=_sort_key)
 

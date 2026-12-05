@@ -165,3 +165,32 @@ def test_unemployed_only_rejects_employed_and_asks_when_unknown():
 def test_no_target_condition_is_not_assumed_open():
     r = check_eligibility(STUDENT, contest(team="solo_ok"))
     assert r["verdict"] == "확인 필요" and any(x["rule"] == "target" for x in r["reasons"])
+
+
+# --- 막힘·점수 ---
+from find.rules import free_days, score  # noqa: E402
+
+BUSY = {"busy": [{"name": "기말고사", "start": "2026-12-15", "end": "2026-12-21"}]}
+
+
+def _score(profile, posting, as_of="2026-12-15"):
+    j = check_eligibility(profile, posting)
+    return score(profile, posting, j, check_conflicts(profile, [posting], as_of), as_of)
+
+
+def test_free_days_skip_busy():
+    assert free_days(BUSY, "2026-12-22T18:00:00+09:00", "2026-12-15") == 1
+    assert free_days({}, "2026-12-22", "2026-12-15") == 8
+
+
+def test_deadline_in_busy_is_blocked():
+    p = {"id": "x", "title": "X", "category": "contest", "deadline": "2026-12-20T23:59:00+09:00", "eligibility": {"min_age": 19}}
+    r = _score({**BUSY, "age": 23}, p)
+    assert r["group"] == "어려워요" and r["score"] is None and "기말고사" in r["blocked"]
+
+
+def test_score_is_room_plus_certainty():
+    p = {"id": "x", "title": "X", "category": "contest", "deadline": "2026-12-31T23:59:00+09:00",
+         "eligibility": {"min_age": 19, "other": ["무언가"]}, "prep": {"days": 14, "kind": "개발"}}
+    r = _score({**BUSY, "age": 23}, p)  # 남은 10일/필요 14일 → 43, 확인 1개 → 30
+    assert (r["free_days"], r["score"], r["group"]) == (10, 73, "해볼 만해요")
