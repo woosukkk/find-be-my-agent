@@ -108,3 +108,20 @@ def test_uses_my_school_and_returns_official_pages(tmp_path):
     other = FakeClaude([url], [])
     discover("교환학생", AS_OF, client=other, store_dir=tmp_path, context={"school": "서울대"})
     assert other.calls  # 다른 학교 사용자는 세종대 결과를 쓰지 않고 새로 찾는다
+
+
+def test_official_first_aggregator_labeled_blog_and_no_deadline_dropped(tmp_path):
+    off, agg, blog, nodl = ("https://oia.example.ac.kr/n/1", "https://linkareer.com/activity/1",
+                            "https://blog.naver.com/someone/1", "https://oia.example.ac.kr/n/2")
+    rows = [_posting(agg, deadline="2026-12-15T23:59:00+09:00"), _posting(blog), _posting(nodl, deadline=None), _posting(off)]
+    snap = discover("교환학생", AS_OF, client=FakeClaude([off, agg, blog, nodl], rows), store_dir=tmp_path)
+    assert [(p["url"], p["source_tier"]) for p in snap["items"]] == [(off, "공식"), (agg, "모음 사이트")]
+
+
+def test_search_words_are_fixed_and_key_ignores_spacing(tmp_path):
+    fake = FakeClaude(["https://oia.example.ac.kr/n/1"], [_posting("https://oia.example.ac.kr/n/1")])
+    discover("교환  학생", AS_OF, client=fake, store_dir=tmp_path)
+    assert "검색어: 교환 학생 2026 모집 공고 / 교환 학생 지원 자격 마감" in fake.calls[0]["messages"][0]["content"]
+    again = FakeClaude([], [])
+    discover("교환 학생", AS_OF, client=again, store_dir=tmp_path)
+    assert not again.calls  # 띄어쓰기만 다르면 저장본을 다시 쓴다

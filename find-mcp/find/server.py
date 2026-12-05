@@ -87,12 +87,12 @@ _ORDER = {"가능": 0, "확인 필요": 1, "불가": 2}
 
 @mcp.tool()
 def recommend(profile: dict | None = None, category: str | None = None, query: str | None = None, as_of: str = "") -> dict:
-    """찾기와 판정을 한 번에. 마감이 안 지난 항목을 찾아 내 조건으로 판정하고, 묶음(해볼 만해요 → 빠듯해요 → 어려워요) → 점수 높은 순 → 마감순으로 돌려준다.
+    """찾기와 판정을 한 번에. 마감이 안 지난 항목을 찾아 내 조건으로 판정하고, 묶음(높음 → 보통 → 낮음 → 안 돼요) → 점수 높은 순 → 마감순으로 돌려준다.
 
     "내가 낼 수 있는 공모전", "지원 가능한 인턴", "쓸 만한 개발 도구 소식"처럼 찾고 따지는 질문은 이 도구 하나로 끝난다.
     profile은 check와 같은 모양이고 모르는 칸은 빼면 된다(그 조건은 '확인 필요'). category: job | contest | tech (없으면 전체).
     query: 공고 이름의 핵심 단어(별칭 포함). 맞는 항목이 없으면 query 없이 그 분야 전체를 돌려주고 query_matched=false.
-    항목마다 group(묶음)·score(100점, 막히면 null)·blocked(막힌 이유)·free_days(남은 준비일)·need_days(필요 준비일).
+    항목마다 group(가능성 높음·보통·낮음, 확실히 안 되면 '안 돼요')·score(100점, 막히면 null)·blocked(막힌 이유)·free_days(남은 준비일)·need_days(필요 준비일).
     결과: {as_of(기준일), query_matched, counts(묶음별), items}.
     """
     as_of = _day(as_of)

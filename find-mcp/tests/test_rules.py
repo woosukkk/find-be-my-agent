@@ -186,11 +186,11 @@ def test_free_days_skip_busy():
 def test_deadline_in_busy_is_blocked():
     p = {"id": "x", "title": "X", "category": "contest", "deadline": "2026-12-20T23:59:00+09:00", "eligibility": {"min_age": 19}}
     r = _score({**BUSY, "age": 23}, p)
-    assert r["group"] == "어려워요" and r["score"] is None and "기말고사" in r["blocked"]
+    assert r["group"] == "안 돼요" and r["score"] is None and "기말고사" in r["blocked"]
 
 
 def test_score_is_room_plus_certainty():
     p = {"id": "x", "title": "X", "category": "contest", "deadline": "2026-12-31T23:59:00+09:00",
          "eligibility": {"min_age": 19, "other": ["무언가"]}, "prep": {"days": 14, "kind": "개발"}}
-    r = _score({**BUSY, "age": 23}, p)  # 남은 10일/필요 14일 → 43, 확인 1개 → 30
-    assert (r["free_days"], r["score"], r["group"]) == (10, 73, "해볼 만해요")
+    r = _score({**BUSY, "age": 23}, p)  # 남은 10일/필요 14일 → 36, 확인 1개 → 25
+    assert (r["free_days"], r["score"], r["group"]) == (10, 61, "보통")

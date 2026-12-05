@@ -100,5 +100,5 @@ def test_recommend_falls_back_to_whole_category_when_query_misses():
 def test_recommend_groups_by_score():
     r = server.recommend({**ME, "busy": [{"name": "기말고사", "start": "2026-12-15", "end": "2026-12-21"}]}, "contest", None, "2026-12-15")
     g = {c["id"]: (c["group"], c["score"]) for c in r["items"]}
-    assert g["sjcu-ai-spark-contest-2026"] == ("어려워요", None)  # 마감이 기말 중
-    assert g["lg-aimers-10"][0] == "빠듯해요"  # 기말 뒤 1일, 필요 2일
+    assert g["sjcu-ai-spark-contest-2026"] == ("안 돼요", None)  # 마감이 기말 중
+    assert g["lg-aimers-10"][0] == "낮음"  # 기말 뒤 1일, 필요 2일

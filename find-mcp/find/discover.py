@@ -39,6 +39,9 @@ SEARCH_SYSTEM = """너는 '피니드'의 공고 찾기 담당이다. 사용자 �
 - '찾는 기준'(무엇·왜·조건·빼기)이 있으면 그 기준에 맞는 것만 찾고, '빼기'에 해당하는 것은 넣지 않는다.
 - 사용자 정보가 있으면 그 사람이 실제로 지원할 수 있는 것 위주로. 교환학생·교내 장학처럼 학교마다 따로 뽑는 분야는 그 학교 공지만.
 - 원문에서 확인한 사실만 쓰고, 확인 못 한 항목은 '확인 못 함'이라고 쓴다.
+- 검색은 사용자 글의 '검색어' 줄에 적힌 검색어만, 적힌 순서대로 쓴다. 검색어를 새로 만들지 않는다.
+- 링크는 주최 기관의 공식 공고(기관·학교·정부 사이트, 공식 공지 게시판)를 먼저, 없으면 공모전·채용 모음 사이트. 블로그·카페·SNS·커뮤니티 글은 원문을 찾는 실마리로만 쓰고 링크로 내지 않는다.
+- 원문 링크나 마감 날짜를 확인하지 못한 공고는 넣지 않는다.
 - 최대 10건. 끝에 '공식 출처' 제목으로, 이 분야 공고가 정기적으로 올라오는 공식 페이지(예: 그 학교 국제처 공지 게시판) 링크를 1~3개 적는다."""
 
 EXTRACT_SYSTEM = """아래는 웹에서 찾은 공고 목록이다. 각 공고를 JSON 항목으로 옮긴다.
@@ -59,13 +62,47 @@ def _who(c: dict) -> str:
     return " ".join(p for p in parts if p)
 
 
+def _norm(query: str) -> str:
+    return " ".join(query.lower().split())
+
+
 def _key(query: str, sources: list[str], who: str = "", about: str = "") -> str:
-    raw = query.strip().lower() + "|" + "|".join(sorted(sources)) + "|" + who + ("|" + about.strip() if about.strip() else "")
+    """같은 날 (분야, 출처, 내 정보, 기준)이 같으면 같은 결과. 띄어쓰기·대소문자 차이는 같은 것으로 본다.
+    기준은 키에 남긴다 — 사용자가 기준을 바꾸면 그날이라도 새로 찾아야 하니까."""
+    raw = _norm(query) + "|" + "|".join(sorted(sources)) + "|" + who + ("|" + _norm(about) if about.strip() else "")
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
 
 
 def _host(url: str) -> str:
     return (urlparse(url).hostname or "").removeprefix("www.")
+
+
+# 출처 등급: 1 공식(기관·학교·정부, 정해 준 출처) / 2 모음 사이트 / 3 블로그·커뮤니티(링크로 내지 않음)
+# shortcut: 도메인 목록으로만 가른다 — 목록에 없는 개인 사이트는 1등급으로 들어오니, 새로 보이면 목록에 더한다.
+AGGREGATORS = ("linkareer.com", "contestkorea.com", "wevity.com", "thinkcontest.com", "detizen.com", "campuspick.com",
+               "gonghunt.com", "allforyoung.com", "jobkorea.co.kr", "saramin.co.kr", "wanted.co.kr", "zighang.com",
+               "jasoseol.com", "catch.co.kr", "jobplanet.co.kr", "incruit.com")
+COMMUNITIES = ("blog.naver.com", "cafe.naver.com", "post.naver.com", "tistory.com", "brunch.co.kr", "velog.io", "medium.com",
+               "instagram.com", "facebook.com", "youtube.com", "x.com", "twitter.com", "threads.net", "reddit.com",
+               "dcinside.com", "everytime.kr", "blog.daum.net", "cafe.daum.net")
+TIER_LABEL = {1: "공식", 2: "모음 사이트"}
+
+
+def _tier(url: str, sources: list[str]) -> int:
+    h = _host(url)
+
+    def under(names):
+        return any(h == n or h.endswith("." + n) for n in names)
+
+    if h in {_host(s) for s in sources}:
+        return 1
+    return 3 if under(COMMUNITIES) else 2 if under(AGGREGATORS) else 1
+
+
+def _search_words(query: str, as_of: str, sources: list[str]) -> list[str]:
+    """검색어 틀 — 모델이 검색어를 지어내지 않게 고정한다."""
+    q, year = _norm(query), as_of[:4]
+    return [f"site:{h} {q}" for h in sorted({_host(u) for u in sources if _host(u)})] + [f"{q} {year} 모집 공고", f"{q} 지원 자격 마감"]
 
 
 _NOISE = re.compile(r"utm_.*|.*offset|.*limit|page(index|no|_no|num)?|currentpage", re.I)  # page_id(글 번호)는 남긴다
@@ -83,6 +120,7 @@ def _web(client, query: str, as_of: str, sources: list[str], who: str = "", abou
     search = {"type": "web_search_20260209", "name": "web_search", "max_uses": 5}
     tools = [search]
     ask_text = f"관심 분야: {query}\n기준일: {as_of}" + (f"\n사용자: {who}" if who else "") + (f"\n찾는 기준:\n{about.strip()}" if about.strip() else "")
+    ask_text += "\n검색어: " +" / ".join(_search_words(query, as_of, sources))
     if sources:
         search["allowed_domains"] = sorted({_host(u) for u in sources if _host(u)})
         tools.append({"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": len(sources) + 5})
@@ -127,20 +165,21 @@ def _items(raw: str, query: str, as_of: str, seen: set[str], sources: list[str])
         return []
     out, urls = [], set()
     for row in rows:
-        if not _allowed(row.get("url"), seen, sources) or _canon(row["url"]) in urls:
+        if not _allowed(row.get("url"), seen, sources) or _canon(row["url"]) in urls or _tier(row["url"], sources) == 3:
             continue
         row["category"] = "contest"  # _clean의 형식 검사용 — 아래에서 분야로 바꾼다
         p = _clean(row, row["url"])
-        if p is None or (p["deadline"] and _day(p["deadline"]) < _day(as_of)):
+        if p is None or not p["deadline"] or _day(p["deadline"]) < _day(as_of):  # 마감 날짜를 못 읽은 공고는 버린다
             continue
         urls.add(_canon(row["url"]))
         if p["eligibility"].get("team") is None:  # 팀 조건이 안 나온 분야(교환학생 등)에 '팀 확인 필요'를 붙이지 않는다
             p["eligibility"].pop("team", None)
         if not p["eligibility"]:  # 자격을 하나도 못 읽었으면 '가능'이 아니라 '확인 필요'로
             p["eligibility"]["other"] = ["지원 자격을 공고 원문에서 확인"]
-        p.update(id="web-" + hashlib.sha1(_canon(row["url"]).encode("utf-8")).hexdigest()[:10], category=query, source="web")
+        p.update(id="web-" + hashlib.sha1(_canon(row["url"]).encode("utf-8")).hexdigest()[:10], category=query, source="web",
+                 source_tier=TIER_LABEL[_tier(row["url"], sources)])
         out.append(p)
-    return out
+    return sorted(out, key=lambda p: (_tier(p["url"], sources), p["deadline"]))[:10]  # 공식 먼저, 그다음 마감 가까운 순
 
 
 def _found_sources(raw: str, seen: set[str], sources: list[str]) -> list[str]:
@@ -150,7 +189,8 @@ def _found_sources(raw: str, seen: set[str], sources: list[str]) -> list[str]:
     except (ValueError, AttributeError):
         return []
     known = {u.rstrip("/") for u in sources}
-    out = [u for u in dict.fromkeys(urls) if isinstance(u, str) and _allowed(u, seen, sources) and u.rstrip("/") not in known]
+    out = [u for u in dict.fromkeys(urls) if isinstance(u, str) and _allowed(u, seen, sources) and u.rstrip("/") not in known
+           and _tier(u, sources) == 1]  # 다음에 먼저 볼 출처는 공식 페이지만
     return out[:3]
 
 

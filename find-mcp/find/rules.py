@@ -157,7 +157,7 @@ def check_conflicts(profile: dict, postings: list[dict], as_of: str) -> list[dic
 
 # --- 막힘 → 점수 → 묶음 (같은 입력이면 같은 숫자) ---
 PREP_DEFAULT = {"contest": 14, "job": 2}  # 공고에 prep이 없을 때 필요 준비일
-GROUPS = ("해볼 만해요", "빠듯해요", "어려워요")
+GROUPS = ("높음", "보통", "낮음", "안 돼요")  # 가능성 묶음 + 확실히 안 되는 것
 
 
 def free_days(profile: dict, deadline: str, as_of: str) -> int:
@@ -168,9 +168,9 @@ def free_days(profile: dict, deadline: str, as_of: str) -> int:
 
 
 def score(profile: dict, posting: dict, judged: dict, conflicts: list[dict], as_of: str) -> dict:
-    """1단계 막힘(자격 불가·마감이나 필수 일정이 바쁜 기간 중·준비할 날 0일) → 어려워요.
-    2단계 점수 100 = 여유 60 × min(1, 남은 준비일 ÷ 필요 준비일) + 확실성 (40 − 확인할 조건 수 × 10).
-    70 이상 해볼 만해요, 40~69 빠듯해요, 40 미만 어려워요."""
+    """1단계 막힘(자격 불가·마감이나 필수 일정이 바쁜 기간 중·준비할 날 0일) → 안 돼요.
+    2단계 점수 100 = 여유 50 × min(1, 남은 준비일 ÷ 필요 준비일) + 확실성 (50 − 확인할 조건 수 × 25).
+    80 이상 높음, 50~79 보통, 50 미만 낮음 — 확인할 게 하나라도 있으면 높음이 될 수 없다."""
     prep = posting.get("prep") or {}
     need = prep.get("days") or PREP_DEFAULT.get(posting.get("category"), 0)
     free = free_days(profile, posting["deadline"], as_of) if posting.get("deadline") else None
@@ -181,10 +181,10 @@ def score(profile: dict, posting: dict, judged: dict, conflicts: list[dict], as_
     if block is None and free == 0:
         block = "마감까지 바쁜 기간을 빼면 준비할 날이 0일"
     if block:
-        return {**out, "blocked": block, "score": None, "group": GROUPS[2]}
+        return {**out, "blocked": block, "score": None, "group": GROUPS[3]}
 
-    room = 60 if free is None or not need else round(60 * min(1, free / need))
-    sure = max(0, 40 - 10 * sum(r["ok"] is None for r in judged["reasons"]))
+    room = 50 if free is None or not need else round(50 * min(1, free / need))
+    sure = max(0, 50 - 25 * sum(r["ok"] is None for r in judged["reasons"]))
     total = room + sure
     return {**out, "blocked": None, "score": total, "score_parts": {"여유": room, "확실성": sure},
-            "group": GROUPS[0] if total >= 70 else GROUPS[1] if total >= 40 else GROUPS[2]}
+            "group": GROUPS[0] if total >= 80 else GROUPS[1] if total >= 50 else GROUPS[2]}
