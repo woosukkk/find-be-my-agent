@@ -154,3 +154,14 @@ def test_missing_runtime_needs_check():
 def test_unknown_license_needs_check():
     r = check_applicability(DEV, tool(cost="free"))
     assert r["verdict"] == "확인 필요"
+
+
+def test_unemployed_only_rejects_employed_and_asks_when_unknown():
+    assert check_eligibility({**STUDENT, "employed": True}, contest(unemployed_only=True))["verdict"] == "불가"
+    assert check_eligibility({**STUDENT, "employed": False}, contest(unemployed_only=True))["verdict"] == "가능"
+    assert check_eligibility(STUDENT, contest(unemployed_only=True))["verdict"] == "확인 필요"
+
+
+def test_no_target_condition_is_not_assumed_open():
+    r = check_eligibility(STUDENT, contest(team="solo_ok"))
+    assert r["verdict"] == "확인 필요" and any(x["rule"] == "target" for x in r["reasons"])

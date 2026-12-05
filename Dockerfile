@@ -9,6 +9,6 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY find-mcp/find ./find
 COPY find-mcp/data ./data
 # 바깥 주소를 미리 모르니 호스트 검사는 끄고(*), 심사 기간에도 데모 기준일을 고정한다
-ENV HOST=0.0.0.0 PORT=8000 FIND_ALLOWED_HOSTS=* FIND_AS_OF=2026-12-10 PYTHONUNBUFFERED=1
+ENV HOST=0.0.0.0 PORT=8000 FIND_ALLOWED_HOSTS=* FIND_AS_OF=2026-12-15 PYTHONUNBUFFERED=1
 EXPOSE 8000
 CMD ["/app/.venv/bin/python", "-m", "find.server", "--http"]

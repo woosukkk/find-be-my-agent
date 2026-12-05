@@ -93,7 +93,7 @@
       "deadline_text": "12/5 ~ 12/22 18:00 (공식 페이지 미확인)",
       "summary": "온라인 AI 교육 + LG 실제 데이터 해커톤. 무료, 수료증",
       "tags": ["AI", "교육", "해커톤", "LG"],
-      "eligibility": {"min_age": 19, "max_age": 29, "other": ["미취업·고용보험 미가입", "국비 지원사업 중복 불가"]},
+      "eligibility": {"min_age": 19, "max_age": 29, "unemployed_only": true, "other": ["국비 지원사업 중복 불가"]},
       "source": "미르 리포트 2026-11-26 (공식 페이지 접속 실패)"
     },
     {
