@@ -35,6 +35,17 @@ import {finishKakaoLogin, signInWithKakao, supabase} from './supabase.js';
 
 const CATEGORY = {job: '지원서', contest: '공모전', tech: '기술'};
 const VERDICT = {'가능': 'success', '확인 필요': 'warning', '불가': 'error'};
+// 엔드포인트 답과 같은 묶음·기호(서버 rules.score). 예전 카드(chance 없음)는 판정 글자로.
+const CHANCE = {'높음': ['◎', 'success'], '보통': ['○', 'warning'], '낮음': ['△', 'neutral'], '안 돼요': ['✕', 'error']};
+const chanceLabel = (c) => (c.chance ? `${CHANCE[c.chance][0]} ${c.chance}${c.score != null ? ` ${c.score}점` : ''}` : c.verdict ?? '판정 대기');
+const chanceTone = (c) => (c.chance ? CHANCE[c.chance][1] : VERDICT[c.verdict] ?? 'neutral');
+/** 판정 기준일(as_of)에서 마감까지 남은 날. 마감은 한국 시각 날짜로 센다. */
+function dDay(c) {
+  if (!c.deadline || !c.as_of) return '';
+  const kst = new Date(new Date(c.deadline).getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+  const n = Math.round((Date.parse(kst) - Date.parse(c.as_of)) / 86400e3);
+  return n === 0 ? 'D-day' : n > 0 ? `D-${n}` : '마감 지남';
+}
 // 종류 색: 판정 색(초록·주황·빨강)과 겹치지 않는 파랑 계열만 쓴다.
 const CATEGORY_TONE = {job: 'blue', contest: 'cyan', tech: 'teal'};
 const DECISIONS = [['진행', 'primary'], ['나중에', 'secondary'], ['빼기', 'ghost']];
@@ -102,7 +113,9 @@ function Login() {
               피니드
             </Text>
             <Text type="large" color="secondary" justify="center" textWrap="balance">
-              모래알처럼 많은 정보 속에서 필요한 것만 찾아 주는 나만의 에이전트
+              모래알처럼 많은 정보 속에서
+              <br />
+              필요한 것만 찾아 주는 나만의 에이전트
             </Text>
           </VStack>
           <List density="compact" edge="flush">
@@ -251,16 +264,20 @@ function Criteria({cat}) {
 
 function CardItem({card, onDecide, labelOf}) {
   const conflicts = card.conflicts ?? [];
+  const unsure = (card.reasons ?? []).filter((r) => r.ok === null).map((r) => r.text.replace(/^직접 확인: /, ''));
+  // 한 줄 이유: 안 되면 막힌 이유, 아니면 원문에서 확인할 것 — 근거를 펼치지 않아도 보이게
+  const why = card.blocked ? `안 되는 이유 · ${card.blocked}` : unsure.length ? `확인할 것 · ${unsure[0]}${unsure.length > 1 ? ` 외 ${unsure.length - 1}개` : ''}` : '';
   return (
     <Card>
       <VStack gap={2}>
+        <Text weight="semibold" size="lg">{card.title}</Text>
         <HStack gap={2} vAlign="center" wrap="wrap">
-          <Badge variant={VERDICT[card.verdict] ?? 'neutral'} label={card.verdict ?? '판정 대기'} />
+          <Badge variant={chanceTone(card)} label={chanceLabel(card)} />
           <Badge variant={CATEGORY_TONE[card.category] ?? 'neutral'} label={labelOf(card.category)} />
           {card.decision ? <Badge variant="info" label={card.decision} /> : null}
         </HStack>
-        <Text weight="semibold" size="lg">{card.title}</Text>
-        <Text color="secondary">마감 {card.deadline_text || '표기 없음'}</Text>
+        <Text color="secondary">{[dDay(card), `마감 ${card.deadline_text || '표기 없음'}`].filter(Boolean).join(' · ')}</Text>
+        {why ? <Text>{why}</Text> : null}
         {conflicts.length ? (
           // 일정 주의: 노란 상자 대신 차분한 줄 + 경고 점(모래색 강조와 경쟁하지 않게)
           <VStack gap={1}>

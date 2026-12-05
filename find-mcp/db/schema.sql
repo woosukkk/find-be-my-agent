@@ -28,6 +28,9 @@ create table public.cards (
   verdict text check (verdict in ('가능', '확인 필요', '불가')),
   reasons jsonb not null default '[]',
   conflicts jsonb not null default '[]',
+  chance text check (chance in ('높음', '보통', '낮음', '안 돼요')),  -- 엔드포인트와 같은 묶음(서버 rules.score)
+  score int,
+  blocked text,  -- 안 돼요일 때 막힌 이유
   as_of date not null,
   decision text check (decision in ('진행', '나중에', '빼기')),
   decided_at timestamptz,

@@ -237,6 +237,7 @@ export async function saveCards(judged, userId) {
     user_id: userId, category: c.category, item_id: c.id, title: c.title, url: c.url,
     deadline: c.deadline, deadline_text: c.deadline_text, summary: c.summary,
     verdict: c.verdict, reasons: c.reasons, conflicts: c.conflicts, as_of: AS_OF,
+    chance: c.group ?? null, score: c.score ?? null, blocked: c.blocked ?? null, // 엔드포인트와 같은 묶음·점수
   }));
   const {error} = await supabase.from('cards').upsert(rows, {onConflict: 'user_id,item_id'});
   if (error) throw error;
