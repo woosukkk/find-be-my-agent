@@ -31,7 +31,7 @@ import {items, loadProfile, mergeProfile, removeItem, saveProfile, summary} from
 import {AS_OF, CATALOG, addInterest, criteriaMissing, criteriaRows, decide, downloadIcs, extractProfile, issueMcpToken, judgeCatalog, judgePending, organizeChat, refineCriteria, refreshInterests, resetMyData, revokeMcpTokens, setCriteria} from './radar.js';
 import {ensureCardSession} from './sessions.js';
 import {MIN_PASSPHRASE, autoSync, forgetSyncKey, lastSync, syncNow, syncReady} from './sync.js';
-import {finishKakaoLogin, signInWithKakao, supabase} from './supabase.js';
+import {finishKakaoLogin, signInWithKakao, startWithoutLogin, supabase} from './supabase.js';
 
 const CATEGORY = {job: '지원서', contest: '공모전', tech: '기술'};
 const VERDICT = {'가능': 'success', '확인 필요': 'warning', '불가': 'error'};
@@ -98,6 +98,7 @@ function Login() {
             <span className="kakao">
               <Button size="lg" width="100%" icon={<KakaoIcon />} label="카카오로 시작하기" clickAction={signInWithKakao} />
             </span>
+            <Button size="lg" width="100%" variant="ghost" label="로그인 없이 시작하기" clickAction={() => startWithoutLogin().catch((e) => setError(e.message))} />
             <Text type="supporting" color="secondary" justify="center">
               이메일·프로필은 받지 않아요. 판정용 정보는 이 기기에만 저장돼요.
             </Text>
@@ -695,6 +696,10 @@ function MascotCard({onChange}) {
 /** 계정: 로그인, 외부 AI 연결, 데이터 초기화. */
 function Account({userId, reload}) {
   const [note, setNote] = useState(null);
+  const [anon, setAnon] = useState(false);
+  useEffect(() => {
+    supabase.auth.getUser().then(({data}) => setAnon(Boolean(data.user?.is_anonymous)));
+  }, []);
   const fail = (e) => setNote({status: 'error', title: e.message});
   return (
     <VStack gap={4}>
@@ -702,10 +707,24 @@ function Account({userId, reload}) {
       <Card>
         <VStack gap={2}>
           <Heading level={2}>로그인</Heading>
-          <Text>카카오로 로그인했어요. 이메일·프로필은 받지 않았어요.</Text>
-          <HStack>
-            <Button variant="secondary" label="로그아웃" clickAction={() => supabase.auth.signOut()} />
-          </HStack>
+          {anon ? (
+            <>
+              <Text>로그인 없이 이 기기에서 쓰는 중이에요. 카드와 대화는 이 기기 전용 계정에 저장돼요.</Text>
+              <Text color="secondary">폰·PC에서 같이 쓰려면 카카오로 로그인하세요. 지금 기기의 카드는 옮겨지지 않아요.</Text>
+              <HStack>
+                <span className="kakao">
+                  <Button icon={<KakaoIcon />} label="카카오로 로그인" clickAction={signInWithKakao} />
+                </span>
+              </HStack>
+            </>
+          ) : (
+            <>
+              <Text>카카오로 로그인했어요. 이메일·프로필은 받지 않았어요.</Text>
+              <HStack>
+                <Button variant="secondary" label="로그아웃" clickAction={() => supabase.auth.signOut()} />
+              </HStack>
+            </>
+          )}
         </VStack>
       </Card>
       <Card>
@@ -774,7 +793,15 @@ export default function App() {
   const custom = useCategories(signedIn);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({data}) => setSession(data.session));
+    // 로그인 없이 바로 시작: 세션이 없으면 이 기기 전용 익명 계정으로. 카카오에서 돌아오는 중(?code=)이면 Login이 마무리한다.
+    supabase.auth.getSession().then(async ({data}) => {
+      if (new URLSearchParams(window.location.search).has('code')) {
+        // 카카오에서 돌아옴(익명에서 바꾸는 중일 수도): 여기서 마무리한다. 실패하면 Login이 같은 오류를 보여 준다
+        return finishKakaoLogin().then(() => supabase.auth.getSession()).then(({data: d}) => setSession(d.session), () => setSession(null));
+      }
+      if (data.session) return setSession(data.session);
+      setSession(await startWithoutLogin().catch(() => null)); // 실패하면 시작 화면(카카오·다시 시도)
+    });
     const {data} = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);

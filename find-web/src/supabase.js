@@ -8,6 +8,13 @@ export async function authHeaders() {
   return data.session ? {Authorization: `Bearer ${data.session.access_token}`} : {};
 }
 
+/** 로그인 없이 시작: 이 기기 전용 익명 계정(Supabase anonymous sign-in). 카드·RLS는 로그인과 똑같이 동작한다. */
+export async function startWithoutLogin() {
+  const {data, error} = await supabase.auth.signInAnonymously();
+  if (error) throw new Error(/disabled/i.test(error.message) ? '지금은 로그인 없이 시작할 수 없어요(서버 설정이 꺼져 있음). 카카오로 시작해 주세요' : error.message);
+  return data.session;
+}
+
 // 카카오 로그인은 Edge Function(kakao-auth)을 거친다 — 이메일 없이 openid만 요청하려고.
 const KAKAO_FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/kakao-auth`;
 const STATE_KEY = 'find.kakao.state';
