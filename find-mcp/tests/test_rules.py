@@ -194,3 +194,8 @@ def test_score_is_room_plus_certainty():
          "eligibility": {"min_age": 19, "other": ["무언가"]}, "prep": {"days": 14, "kind": "개발"}}
     r = _score({**BUSY, "age": 23}, p)  # 남은 10일/필요 14일 → 36, 확인 1개 → 25
     assert (r["free_days"], r["score"], r["group"]) == (10, 61, "보통")
+
+
+def test_open_to_everyone_confirmed_is_not_unknown():
+    r = check_eligibility(STUDENT, contest(team="solo_ok", open_to="일반인 및 재학생"))
+    assert r["verdict"] == "가능" and not any(x["rule"] == "target" and x["ok"] is None for x in r["reasons"])

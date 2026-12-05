@@ -19,7 +19,7 @@ def test_lists_three_builtin_categories():
 def test_search_contests_by_deadline():
     got = [p["id"] for p in server.search(as_of=AS_OF, category="contest")]
     assert got[:3] == ["be-my-agent-2026", "sjcu-ai-service-dev-contest-2026-2", "hackon-ai-game-hackathon-2026"]
-    assert len(got) == 9
+    assert len(got) == 8
 
 
 def test_search_by_keyword_across_categories():
@@ -33,9 +33,9 @@ def test_check_job_combines_eligibility_and_conflicts():
     assert [c["kind"] for c in card["conflicts"]] == ["deadline_in_busy"]
 
 
-def test_check_rejects_over_age_profile():
-    [card] = server.check(profile={**ME, "age": 30}, ids=["lg-aimers-10"], as_of=AS_OF)
-    assert card["verdict"] == "불가"
+def test_check_rejects_employed_for_jobseeker_contest():
+    [card] = server.check(profile={**ME, "employed": True}, ids=["superb-ai-bdai-vision-hackathon-2"], as_of=AS_OF)
+    assert card["verdict"] == "불가"  # 현직자 불가
 
 
 def test_check_tech_uses_applicability():
@@ -79,11 +79,11 @@ def test_find_as_of_pins_the_day(monkeypatch):
 
 
 def test_recommend_finds_and_judges_in_one_call():
-    out = server.recommend(profile={**ME, "age": 30}, category="contest", as_of=AS_OF)
-    verdicts = [c["verdict"] for c in out["items"]]
-    assert out["as_of"] == AS_OF and sum(out["counts"].values()) == len(verdicts)
-    assert verdicts == sorted(verdicts, key=server._ORDER.get)  # 가능 → 확인 필요 → 불가
-    assert next(c for c in out["items"] if c["id"] == "lg-aimers-10")["verdict"] == "불가"
+    out = server.recommend(profile={**ME, "employed": True}, category="contest", as_of=AS_OF)
+    groups = [c["group"] for c in out["items"]]
+    assert out["as_of"] == AS_OF and sum(out["counts"].values()) == len(groups)
+    assert groups == sorted(groups, key=server.GROUPS.index)  # 높음 → 보통 → 낮음 → 안 돼요
+    assert next(c for c in out["items"] if c["id"] == "superb-ai-bdai-vision-hackathon-2")["group"] == "안 돼요"
 
 
 def test_recommend_same_list_for_english_or_korean_query():
@@ -101,4 +101,4 @@ def test_recommend_groups_by_score():
     r = server.recommend({**ME, "busy": [{"name": "기말고사", "start": "2026-12-15", "end": "2026-12-21"}]}, "contest", None, "2026-12-15")
     g = {c["id"]: (c["group"], c["score"]) for c in r["items"]}
     assert g["sjcu-ai-spark-contest-2026"] == ("안 돼요", None)  # 마감이 기말 중
-    assert g["lg-aimers-10"][0] == "낮음"  # 기말 뒤 1일, 필요 2일
+    assert g["sjcu-genai-agent-contest-2026"] == ("높음", 86)  # 기말 뒤 10일/필요 14일 → 36, 확인할 것 없음 → 50

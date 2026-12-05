@@ -361,6 +361,11 @@ if __name__ == "__main__":
     from find.dotenv import load_dotenv
 
     load_dotenv()  # find-mcp/.env의 ANTHROPIC_API_KEY 등 (이미 있는 환경변수가 우선)
+    if not os.environ.get("SUPABASE_URL"):  # 계정 연결이 없는 배포(빌더)에선 계정 도구를 목록에서도 뺀다
+        import find.server as served  # -m 실행이면 이 파일은 __main__ — app.serve가 쓰는 find.server 쪽에서 빼야 한다
+
+        for name in ("my_cards", "decide"):
+            served.mcp.remove_tool(name)
     if "--http" in sys.argv:
         from find.app import serve
 
