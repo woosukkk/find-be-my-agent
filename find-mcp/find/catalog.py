@@ -55,8 +55,9 @@ def to_ics(items: list[dict], as_of: str) -> str:
         if not p.get("deadline"):
             continue
         d = _day(p["deadline"])
+        at = f" {p['deadline'][11:16]}" if "T" in p["deadline"] else ""  # 종일 일정이라 마감 시각은 제목에
         lines += ["BEGIN:VEVENT", f"UID:{p['id']}@find", f"DTSTAMP:{stamp}",
-                  f"DTSTART;VALUE=DATE:{d:%Y%m%d}", f"SUMMARY:{_esc('[마감] ' + p.get('title', p['id']))}"]
+                  f"DTSTART;VALUE=DATE:{d:%Y%m%d}", f"SUMMARY:{_esc(f'[마감{at}] ' + p.get('title', p['id']))}"]
         if p.get("url"):
             lines.append(f"URL:{p['url']}")
         lines.append("END:VEVENT")

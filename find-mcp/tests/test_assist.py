@@ -20,7 +20,7 @@ def test_checklist_lists_deadline_conflicts_checks_and_link():
         "마감: 12/11(금) 15:00",
         "일정: Be My Agent: 마감 12/13이 기말고사 시작 직전",
         "주의: 3인 이상 팀 필수, 혼자 참가라 불가",
-        "확인: 직접 확인: 다른 공모전 출품작 불가",
+        "확인: 다른 공모전 출품작 불가",
         "원문 확인: https://example.com/c",
     ]
 
@@ -65,3 +65,9 @@ def test_chat_passes_history_and_message():
 def test_claude_failure_falls_back_to_rules():
     assert assist(CARD, "chat", message="?", client=FakeClaude(error=RuntimeError("x")))["source"] == "rules"
     assert assist(CARD, "ideas", client=FakeClaude(stop_reason="refusal"))["source"] == "rules"
+
+
+def test_checklist_uses_server_deadline_label_and_prep_days():
+    lines = checklist({**CARD, "deadline_label": "12/22(화) 18:00", "free_days": 1, "need_days": 2, "prep_kind": "교육 신청서"})
+    assert lines[0] == "마감: 12/22(화) 18:00"
+    assert lines[1] == "준비: 바쁜 기간을 빼고 준비할 수 있는 날 1일, 필요 2일 — 교육 신청서"

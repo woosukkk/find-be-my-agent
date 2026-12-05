@@ -66,3 +66,8 @@ def test_ics_escapes_text_and_is_stable():
     p = {"id": "x", "title": "A, B; C", "deadline": "2026-12-11T15:00:00+09:00"}
     a, b = to_ics([p], as_of="2026-12-10"), to_ics([p], as_of="2026-12-10")
     assert a == b and "A\\, B\\; C" in a
+
+
+def test_ics_puts_deadline_time_in_summary():
+    ics = to_ics([{"id": "t", "title": "T", "deadline": "2026-12-22T18:00:00+09:00"}], as_of="2026-12-15")
+    assert "SUMMARY:[마감 18:00] T" in ics and "DTSTART;VALUE=DATE:20261222" in ics
