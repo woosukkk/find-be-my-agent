@@ -1,5 +1,6 @@
 # 피니드 MCP 서버 — Be My Agent 빌더 배포용. /mcp(Streamable HTTP)를 8000번에서 연다.
-# 비밀값(ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, FIND_TOKEN)은 이미지에 넣지 않고 빌더의 시크릿으로 준다.
+# 비밀값은 이미지에 넣지 않는다. 빌더 시크릿에는 ANTHROPIC_API_KEY만 — /mcp는 인증이 없어서
+# SUPABASE_*·FIND_TOKEN을 넣으면 주소를 아는 누구나 my_cards·decide로 개인 카드를 읽고 바꿀 수 있다.
 FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.10.9 /uv /bin/uv
 WORKDIR /app
