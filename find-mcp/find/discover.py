@@ -40,8 +40,8 @@ SEARCH_SYSTEM = """너는 '피니드'의 공고 찾기 담당이다. 사용자 �
 - 사용자 정보가 있으면 그 사람이 실제로 지원할 수 있는 것 위주로. 교환학생·교내 장학처럼 학교마다 따로 뽑는 분야는 그 학교 공지만.
 - 원문에서 확인한 사실만 쓰고, 확인 못 한 항목은 '확인 못 함'이라고 쓴다.
 - 검색은 사용자 글의 '검색어' 줄에 적힌 검색어만, 적힌 순서대로 쓴다. 검색어를 새로 만들지 않는다.
-- 링크는 주최 기관의 공식 공고(기관·학교·정부 사이트, 공식 공지 게시판)를 먼저, 없으면 공모전·채용 모음 사이트. 블로그·카페·SNS·커뮤니티 글은 원문을 찾는 실마리로만 쓰고 링크로 내지 않는다.
-- 원문 링크나 마감 날짜를 확인하지 못한 공고는 넣지 않는다.
+- 링크는 주최 기관의 공식 공고(기관·학교·정부 사이트, 공식 공지 게시판)를 먼저, 없으면 공모전·채용·장학 모음 사이트. 블로그·카페·SNS·커뮤니티·GitHub 글은 원문을 찾는 실마리로만 쓰고 링크로 내지 않는다.
+- 마감 날짜는 공식 원문에서 먼저 찾는다. 공식 원문에 없으면 같은 공고를 옮겨 적은 다른 학교 공지·모음 사이트·실마리 글의 날짜를 써도 된다(링크는 공식 안내 페이지나 모음 사이트로). 어디에서도 마감 날짜를 못 찾은 공고만 뺀다.
 - 최대 10건. 끝에 '공식 출처' 제목으로, 이 분야 공고가 정기적으로 올라오는 공식 페이지(예: 그 학교 국제처 공지 게시판) 링크를 1~3개 적는다."""
 
 EXTRACT_SYSTEM = """아래는 웹에서 찾은 공고 목록이다. 각 공고를 JSON 항목으로 옮긴다.
@@ -84,7 +84,7 @@ AGGREGATORS = ("linkareer.com", "contestkorea.com", "wevity.com", "thinkcontest.
                "jasoseol.com", "catch.co.kr", "jobplanet.co.kr", "incruit.com")
 COMMUNITIES = ("blog.naver.com", "cafe.naver.com", "post.naver.com", "tistory.com", "brunch.co.kr", "velog.io", "medium.com",
                "instagram.com", "facebook.com", "youtube.com", "x.com", "twitter.com", "threads.net", "reddit.com",
-               "dcinside.com", "everytime.kr", "blog.daum.net", "cafe.daum.net")
+               "dcinside.com", "everytime.kr", "blog.daum.net", "cafe.daum.net", "github.com", "github.io")
 TIER_LABEL = {1: "공식", 2: "모음 사이트"}
 
 
