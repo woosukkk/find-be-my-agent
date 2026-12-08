@@ -111,3 +111,22 @@ def test_recommend_gives_d_day_from_pinned_day():
     assert d["superb-ai-bdai-vision-hackathon-2"] == "D-26"
     assert server._d_day({"deadline": "2026-12-15T23:59:00+09:00"}, "2026-12-15") == "D-day"
     assert server._d_day({}, "2026-12-15") == ""
+
+
+def test_discover_answers_searching_then_result_within_builder_limit(monkeypatch):
+    import threading
+    gate, calls = threading.Event(), []
+
+    def slow(query, as_of, sources=None, **kw):
+        calls.append(query)
+        gate.wait(5)
+        return {"query": query, "as_of": as_of, "items": [{"id": "web-1"}]}
+
+    monkeypatch.setattr(server, "_discover", slow)
+    monkeypatch.setattr(server, "DISCOVER_WAIT", 0.2)
+    monkeypatch.setattr(server, "_JOBS", {})
+    first = server.discover("장학금", as_of=AS_OF)
+    assert first["status"] == "searching" and first["items"] == []
+    gate.set()
+    again = server.discover("장학금", as_of=AS_OF)  # 같은 인자 → 같은 찾기를 이어 받음
+    assert again["items"] == [{"id": "web-1"}] and calls == ["장학금"]

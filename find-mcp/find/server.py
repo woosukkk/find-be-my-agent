@@ -6,8 +6,11 @@
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
+import threading
+from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout
 from datetime import date, datetime
 
 import anyio
@@ -173,8 +176,28 @@ def discover(query: str, as_of: str = "", sources: list[str] | None = None, prof
     about은 그 분야 기준('무엇: …'·'왜: …'·'조건: …'·'빼기: …' 줄) — 있으면 그 기준에 맞는 것만. sources(링크)를 주면 그 사이트 위주로. found_sources는 그 분야의 공식 공지 페이지 — 저장해 두고 다음에 sources로 넘긴다.
     같은 (query, sources, 학교·전공·학년, as_of)면 저장된 결과를 그대로 돌려준다. 찾은 항목은 check에 id로 넘겨 판정한다.
     known은 이 분야에 이미 있는 카드 [{title, url}] — 같은 공고를 다른 링크로 찾으면 그 링크로 맞춰 중복 카드를 막는다.
+    웹 찾기는 1~2분 걸린다. 25초 안에 못 끝나면 status="searching"을 돌려주니 같은 인자로 다시 부르면 이어서 결과를 받는다.
     """
-    return _discover(query, _day(as_of), sources, client=default_client(), context=profile, about=about, known=known)
+    day = _day(as_of)
+    key = json.dumps([query, day, sources, profile, about, known], ensure_ascii=False, sort_keys=True, default=str)
+    with _JOBS_LOCK:
+        job = _JOBS.get(key)
+        if job is None or (job.done() and job.exception() is not None):  # 실패한 찾기는 다음 호출에서 다시
+            job = _JOBS[key] = _POOL.submit(_discover, query, day, sources, client=default_client(), context=profile,
+                                             about=about, known=known)
+    try:
+        return job.result(timeout=DISCOVER_WAIT)
+    except FutureTimeout:
+        return {"query": query, "as_of": day, "status": "searching", "items": [],
+                "note": "웹에서 아직 찾는 중이에요(1~2분). 같은 인자로 discover를 한 번 더 부르면 이어서 결과를 받아요."}
+
+
+# 빌더(MCP 호출 제한 30초) 안에 답하려고 웹 찾기는 뒤에서 돌리고 25초만 기다린다.
+# shortcut: 끝난 결과는 이 프로세스 메모리에만 남는다(재시작 시 사라짐) — 인스턴스가 여럿이면 공유 저장소로
+DISCOVER_WAIT = 25
+_POOL = ThreadPoolExecutor(max_workers=2)
+_JOBS: dict[str, Future] = {}
+_JOBS_LOCK = threading.Lock()
 
 
 @mcp.tool()
