@@ -12,12 +12,16 @@ from pathlib import Path
 from markdown_it import MarkdownIt  # find-mcp 가상환경에 있음
 
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-DOCS = {"증빙자료_초안.md": "증빙자료.pdf", "기획서_초안.md": "기획서_검토용.pdf"}
+DOCS = {"증빙자료_초안.md": "증빙자료.pdf", "기획서_초안.md": "기획서_검토용.pdf", "기획서_양식본.md": "기획서.pdf"}  # 기획서.pdf가 제출본(공모전 양식 표)
 CSS = """body{font-family:'Malgun Gothic',sans-serif;font-size:10.5pt;line-height:1.55;margin:18mm;color:#222}
 h1{font-size:17pt;border-bottom:2px solid #333;padding-bottom:4px}h2{font-size:13.5pt;margin-top:1.4em}h3{font-size:11.5pt}
 table{border-collapse:collapse;width:100%;margin:.6em 0;font-size:9.5pt}th,td{border:1px solid #999;padding:4px 6px;vertical-align:top}
 th{background:#eee}code,pre{font-family:Consolas,monospace;font-size:9pt}pre{background:#f4f4f4;padding:6px;white-space:pre-wrap}
-blockquote{color:#555;border-left:3px solid #bbb;margin:.5em 0;padding-left:8px}"""
+blockquote{color:#555;border-left:3px solid #bbb;margin:.5em 0;padding-left:8px}
+h1.form-title{text-align:center;border:0;font-size:18pt}.form-notes{list-style:'· ';font-size:9.5pt;color:#333;padding-left:1em}
+table.form{border:1.5px solid #222;font-size:9.5pt}table.form>tbody>tr>th{width:24%;background:#f0f0f0;text-align:left;vertical-align:middle;padding:8px 10px}
+table.form>tbody>tr>td{padding:8px 10px}table.form p,table.form ul,table.form ol{margin:.3em 0}table.inner{font-size:9pt}
+.small{font-size:8.8pt;color:#444}ol.scenario li{margin-bottom:.5em;break-inside:avoid}"""
 
 here = Path(__file__).parent
 (here / "pdf").mkdir(exist_ok=True)
