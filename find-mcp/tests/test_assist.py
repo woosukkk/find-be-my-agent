@@ -31,9 +31,10 @@ def test_rules_checklist_answer_is_stable():
     assert a["source"] == "rules" and a["text"].startswith("할 일 체크리스트")
 
 
-def test_rules_ideas_says_claude_needed_and_keeps_checklist():
+def test_rules_ideas_gives_facts_and_task_for_the_caller_to_write():
     a = assist(CARD, "ideas")
-    assert "Claude" in a["text"] and "마감: 12/11(금) 15:00" in a["text"]
+    assert "Claude" not in a["text"] and "API_KEY" not in a["text"]  # 내부 사정을 답에 흘리지 않는다
+    assert "마감: 12/11(금) 15:00" in a["text"] and "5개" in a["write"] and a["facts"]
 
 
 class FakeClaude:

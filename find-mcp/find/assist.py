@@ -45,12 +45,12 @@ def _card_text(card: dict) -> str:
 
 def _rules(card: dict, kind: str) -> dict:
     items = "\n".join(f"- {x}" for x in checklist(card))
-    head = {
-        "checklist": "할 일 체크리스트",
-        "ideas": "아이디어 제안은 Claude 연결이 필요해요(서버에 ANTHROPIC_API_KEY). 우선 할 일 체크리스트예요",
-        "chat": "자유 대화는 Claude 연결이 필요해요. 이 항목에서 챙길 것부터 정리했어요",
-    }[kind]
-    return {"text": f"{head}\n{items}", "source": "rules"}
+    if kind == "checklist":
+        return {"text": f"할 일 체크리스트\n{items}", "source": "rules"}
+    # 서버가 모델을 부르지 않을 때(빌더 배포): 사실만 주고, 문장은 부른 쪽(에이전트의 플랫폼 모델)이 쓴다.
+    task = _IDEAS.get(card.get("category"), _IDEAS["contest"]) if kind == "ideas" else "사용자의 말에 답한다."
+    return {"text": f"이 항목에서 챙길 것\n{items}", "source": "rules", "facts": _card_text(card),
+            "write": task + " facts에 있는 사실(날짜·조건·링크)만 근거로 쓰고, 없는 것은 원문 확인이 필요하다고 쓴다."}
 
 
 def _me_text(me: dict | None) -> str:
