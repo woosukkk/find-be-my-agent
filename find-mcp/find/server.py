@@ -73,7 +73,7 @@ def search(as_of: str = "", category: str | None = None, query: str | None = Non
 
 
 @mcp.tool()
-def check(profile: dict, ids: list[str], as_of: str = "") -> list[dict]:
+def check(profile: dict | None = None, ids: list[str] | None = None, as_of: str = "") -> list[dict]:
     """항목들을 내 조건으로 판정한다. 지원서·공모전은 자격, 기술은 적용 가능 여부, 그리고 일정 충돌.
 
     profile 예: {"age": 23, "student": true, "grade": 3, "major": "소프트웨어학과", "solo": true,
@@ -83,7 +83,7 @@ def check(profile: dict, ids: list[str], as_of: str = "") -> list[dict]:
     """
     as_of = _day(as_of)
     by_id = {p["id"]: p for p in load_snapshot(as_of)["items"] + load_discovered(as_of)}
-    return [_judge(profile, by_id[i], as_of) if i in by_id else {"id": i, "error": f"{as_of} 스냅샷에 없는 항목"} for i in ids]
+    return [_judge(profile or {}, by_id[i], as_of) if i in by_id else {"id": i, "error": f"{as_of} 스냅샷에 없는 항목"} for i in ids or []]
 
 
 _ORDER = {"가능": 0, "확인 필요": 1, "불가": 2}
@@ -255,14 +255,15 @@ def _memo(kind: str, key: list, make, keep):
 
 
 @mcp.tool()
-def analyze_posting(text: str, profile: dict, as_of: str = "") -> dict:
+# profile은 dict | None으로 둔다: 빌더(Langflow) 어댑터가 필수 object 인자는 키를 버리고 빈 {}로 넘긴다(2026-12-09 확인).
+def analyze_posting(text: str, profile: dict | None = None, as_of: str = "") -> dict:
     """붙여 넣은 공고 본문(또는 링크가 든 글)을 고정 스키마로 추출해 바로 판정한다. 결과 모양은 check와 같고, brief(답 전체 — 그대로 옮긴다)가 붙는다.
 
     Claude가 있으면 Claude로 추출(같은 본문이면 같은 결과), 없으면 정규식 규칙으로 추출(source로 구분).
     """
     as_of = _day(as_of)
     p = _memo("posting", [text.strip(), as_of], lambda: refine(text, as_of, client=default_client()), lambda p: p["source"] == "llm")
-    c = _judge(profile, p, as_of)
+    c = _judge(profile or {}, p, as_of)
     return {**c, "source": p["source"], **_brief(as_of, "붙여 넣은 공고", [c])}
 
 

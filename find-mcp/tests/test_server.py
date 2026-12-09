@@ -177,3 +177,12 @@ def test_assist_by_id_rebuilds_the_same_card_as_recommend(monkeypatch, tmp_path)
     card = server.recommend(profile={"busy": busy}, query="생성형 AI 에이전트", as_of="2026-12-15")["items"][0]
     by_id = server.assist(id=card["id"], kind="checklist", me={"busy": busy})
     assert by_id == server.assist(card, "checklist", me={"busy": busy})
+
+
+def test_object_args_are_optional_so_the_builder_keeps_their_keys():
+    """빌더 어댑터는 필수 object 인자의 키를 버린다 — 모델에 보이는 object 인자는 모두 선택(anyOf null)이어야 한다."""
+    import anyio, json
+    for t in anyio.run(server.mcp.list_tools):
+        for name, prop in t.input_schema.get("properties", {}).items():
+            if prop.get("type") == "object":
+                raise AssertionError(f"{t.name}.{name}는 dict | None = None 이어야 한다")
