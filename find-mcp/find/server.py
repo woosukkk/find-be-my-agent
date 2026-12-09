@@ -96,7 +96,7 @@ def recommend(profile: dict | None = None, category: str | None = None, query: s
     profile은 check와 같은 모양이고 모르는 칸은 빼면 된다(그 조건은 '확인 필요'). category: job | contest | tech (없으면 전체).
     query: 공고 이름의 핵심 단어(별칭 포함). 맞는 항목이 없으면 query 없이 그 분야 전체를 돌려주고 query_matched=false.
     항목마다 group(가능성 높음·보통·낮음, 확실히 안 되면 '안 돼요')·score(100점, 막히면 null)·blocked(막힌 이유)·free_days(남은 준비일)·need_days(필요 준비일).
-    결과: {as_of(기준일), query_matched, counts(묶음별), items}.
+    결과: {as_of(기준일), query_matched, counts(묶음별), brief(답 뼈대 — 그대로 옮긴다), items(각각 line = 답에 쓰는 한 줄)}.
     """
     as_of = _day(as_of)
     found = search(as_of, category, query)
@@ -105,7 +105,8 @@ def recommend(profile: dict | None = None, category: str | None = None, query: s
         found = search(as_of, category)
     items = sorted(check(profile or {}, [p["id"] for p in found], as_of),
                    key=lambda c: (GROUPS.index(c["group"]) if c.get("group") in GROUPS else 3, -(c.get("score") or 0)))  # 안정 정렬이라 마감순 유지
-    return {"as_of": as_of, "query_matched": matched, "counts": {g: sum(c.get("group") == g for c in items) for g in GROUPS}, "items": items}
+    counts = {g: sum(c.get("group") == g for c in items) for g in GROUPS}
+    return {"as_of": as_of, "query_matched": matched, "counts": counts, "brief": _brief(as_of, category, counts, items), "items": items}
 
 
 _WEEK = "월화수목금토일"
@@ -128,12 +129,87 @@ def _d_day(p: dict, as_of: str) -> str:
     return "D-day" if n == 0 else f"D-{n}" if n > 0 else "마감 지남"
 
 
+# 에이전트가 같은 말을 다르게 넘겨도 판정이 같도록 — 공고의 전공 조건은 부분 일치라 정식 이름을 덧붙인다
+_MAJOR_ALIAS = {"컴공": "컴퓨터공학", "컴과": "컴퓨터공학", "전산": "컴퓨터공학", "소웨": "소프트웨어", "인공지능": "인공지능",
+                "cs": "컴퓨터공학", "computer": "컴퓨터공학", "software": "소프트웨어", "sw": "소프트웨어", "ai": "인공지능"}
+_YES, _NO = {"true", "yes", "y", "1", "예", "네", "응", "재학", "재학생", "혼자", "개인"}, {"false", "no", "n", "0", "아니", "아니요", "졸업", "졸업생", "팀"}
+
+
+def _num(v):
+    if isinstance(v, bool) or v is None:
+        return v
+    if isinstance(v, (int, float)):
+        return int(v)
+    digits = "".join(ch for ch in str(v) if ch.isdigit())
+    return int(digits) if digits else None
+
+
+def _flag(v):
+    if v is None or isinstance(v, bool):
+        return v
+    t = str(v).strip().lower()
+    return True if t in _YES else False if t in _NO else None
+
+
+def _profile(profile: dict | None) -> dict:
+    """나이·학년은 숫자로, 재학·혼자·재직은 참/거짓으로, 전공 줄임말은 정식 이름을 덧붙여 — 판정 전에 한 번만."""
+    me = dict(profile or {})
+    for k in ("age", "grade"):
+        if k in me:
+            me[k] = _num(me[k])
+    for k in ("student", "solo", "employed"):
+        if k in me:
+            me[k] = _flag(me[k])
+    if isinstance(me.get("major"), str):
+        m, words = me["major"], me["major"].lower().replace("/", " ").split()
+        extra = [full for short, full in _MAJOR_ALIAS.items()
+                 if full not in m and (short in words if short.isascii() else short in m)]
+        me["major"] = " ".join([m, *dict.fromkeys(extra)])
+    return {k: v for k, v in me.items() if v is not None}
+
+
+def _line(c: dict) -> str:
+    """답에 그대로 옮기는 항목 한 줄(지시문의 칸 순서). 숫자·표기는 위에서 계산한 값 그대로."""
+    due = f"마감 {c['deadline_label']}" + (f" ({c['d_day']})" if c.get("d_day") else "") if c.get("deadline_label") else ""
+    if c.get("group") == GROUPS[3]:
+        parts = [due, c.get("blocked") or ""]
+    else:
+        unsure = [r["text"].removeprefix("직접 확인: ") for r in c.get("reasons", []) if r.get("ok") is None]
+        parts = [due, f"{c['score']}점" if c.get("score") is not None else "",
+                 f"준비일 {c['free_days']}일(필요 {c['need_days']}일)" if c.get("free_days") is not None and c.get("need_days") else "",
+                 "확인: " + ", ".join(unsure) if unsure else "",
+                 *(x["text"].split(": ", 1)[-1] for x in c.get("conflicts", []))]
+        if c.get("group") in GROUPS[:2] and c.get("url"):
+            parts.append(c["url"])
+    return f"- {c.get('title') or c.get('id')}: " + " · ".join(x for x in parts if x)
+
+
 def _judge(profile: dict, p: dict, as_of: str) -> dict:
+    profile = _profile(profile)
     judge = check_applicability if _JUDGE.get(p["category"]) == "applicability" else check_eligibility
     judged, conflicts = judge(profile, p), check_conflicts(profile, [p], as_of)
-    return {**{k: p.get(k) for k in _BRIEF}, "deadline_label": _deadline_label(p), "d_day": _d_day(p, as_of),
-            **judged, "conflicts": conflicts,
-            **score(profile, p, judged, conflicts, as_of)}
+    c = {**{k: p.get(k) for k in _BRIEF}, "deadline_label": _deadline_label(p), "d_day": _d_day(p, as_of),
+         **judged, "conflicts": conflicts,
+         **score(profile, p, judged, conflicts, as_of)}
+    return {**c, "line": _line(c)}
+
+
+_TITLE = {"높음": "◎ 가능성 높음", "보통": "○ 가능성 보통", "낮음": "△ 가능성 낮음", "안 돼요": "✕ 안 돼요"}
+_KIND = {"contest": "공모전", "job": "인턴·채용 공고", "tech": "개발 도구 소식"}
+
+
+def _brief(as_of: str, category: str | None, counts: dict, items: list[dict]) -> str:
+    """답의 뼈대(첫 줄 + 묶음 제목 + 항목 줄). 에이전트는 이걸 그대로 쓰고 앞뒤 한마디만 붙인다."""
+    d = date.fromisoformat(as_of[:10])
+    head = f"{d.month}/{d.day}({_WEEK[d.weekday()]}) 기준으로 {_KIND.get(category or '', '항목')} {len(items)}개를 따져 봤어요."
+    tally = [f"{'가능성 ' if not i else ''}{g} {counts[g]}개" for i, g in enumerate(g for g in GROUPS[:3] if counts.get(g))]
+    tail = ", ".join(tally) + (", " if tally else "") + (f"안 되는 건 {counts[GROUPS[3]]}개" if counts.get(GROUPS[3]) else "")
+    lines = [head + (f" {tail.rstrip(', ')}예요." if tail else "")]
+    for g in GROUPS:
+        group = [c for c in items if c.get("group") == g]
+        if group:
+            lines += ["", _TITLE[g], *(c["line"] for c in group[:5])] + ([f"외 {len(group) - 5}개"] if len(group) > 5 else [])
+    return "\n".join(lines)
 
 
 @mcp.tool()

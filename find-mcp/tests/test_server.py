@@ -130,3 +130,17 @@ def test_discover_answers_searching_then_result_within_builder_limit(monkeypatch
     gate.set()
     again = server.discover("장학금", as_of=AS_OF)  # 같은 인자 → 같은 찾기를 이어 받음
     assert again["items"] == [{"id": "web-1"}] and calls == ["장학금"]
+
+
+def test_same_person_said_differently_gets_same_verdicts_and_brief():
+    plain = {"age": 23, "student": True, "grade": 3, "major": "컴퓨터공학", "solo": True}
+    said = {"age": "23살", "student": "재학", "grade": "3학년", "major": "컴공", "solo": "혼자"}
+    a, b = server.recommend(plain, "job", None, "2026-12-15"), server.recommend(said, "job", None, "2026-12-15")
+    assert [(c["id"], c["group"], c["score"]) for c in a["items"]] == [(c["id"], c["group"], c["score"]) for c in b["items"]]
+    assert a["brief"] == b["brief"] and a["brief"].startswith("12/15(화) 기준으로 인턴·채용 공고")
+    assert all(c["line"] in a["brief"] for c in a["items"][:5])
+
+
+def test_brief_follows_reply_skeleton():
+    r = server.recommend({"age": 30, "employed": True}, "contest", "Superb AI", "2026-12-15")
+    assert r["brief"].splitlines()[2:] == ["✕ 안 돼요", "- 2027 제2회 Superb AI × BDAI Vision AI 해커톤: 마감 1/10(일) 23:59 (D-26) · 미취업자만, 재직 중이라 불가"]
