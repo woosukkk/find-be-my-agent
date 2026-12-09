@@ -161,3 +161,10 @@ def test_memo_keeps_llm_answer_across_calls_in_judging_mode(monkeypatch, tmp_pat
     first = server.assist(card, "checklist", me={"busy": [{"name": "기말", "start": "2026-12-15", "end": "2026-12-21"}]})
     again = server.assist({**card, "score": 1}, "checklist", me={"busy": [{"name": "시험", "start": "2026-12-15", "end": "2026-12-21"}]})
     assert first == again == {"text": "첫 답", "source": "llm"}
+
+
+def test_offline_mode_never_builds_a_model_client(monkeypatch):
+    from find import llm
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.setenv("FIND_OFFLINE", "1")
+    assert llm.default_client() is None  # 빌더 배포: 이용자 입력을 외부 모델로 보내지 않는다
