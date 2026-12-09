@@ -72,3 +72,21 @@ def test_checklist_uses_server_deadline_label_and_prep_days():
     lines = checklist({**CARD, "deadline_label": "12/22(화) 18:00", "free_days": 1, "need_days": 2, "prep_kind": "교육 신청서"})
     assert lines[0] == "마감: 12/22(화) 18:00"
     assert lines[1] == "준비: 바쁜 기간을 빼고 준비할 수 있는 날 1일, 필요 2일 — 교육 신청서"
+
+
+DATED = {"category": "contest", "title": "AI 공모전", "deadline": "2026-12-31T23:59:00+09:00", "need_days": 14,
+         "prep_kind": "작동하는 서비스"}
+EXAM = {"busy": [{"name": "기말고사", "start": "2026-12-15", "end": "2026-12-21"}]}
+
+
+def test_rules_checklist_plans_by_date_around_busy_days():
+    t = assist(DATED, "checklist", me=EXAM, today="2026-12-15")["text"]
+    assert t == assist(DATED, "checklist", me=EXAM, today="2026-12-15")["text"]  # 모델 없이 늘 같다
+    assert "- 12/22(화): 원문 공지 확인" in t and "작동하는 서비스 만들기" in t
+    assert "- 12/31(목): 최종 점검 후 제출" in t and "12/15~12/21은 기말고사라" in t
+    assert "10일, 필요 14일이라 4일 부족" in t and not any(f"- 12/{d}(" in t for d in range(15, 22))
+
+
+def test_rules_checklist_says_when_no_free_day_left():
+    t = assist({**DATED, "deadline": "2026-12-20T23:59:00+09:00"}, "checklist", me=EXAM, today="2026-12-15")["text"]
+    assert "준비할 날이 없어요" in t
