@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -25,7 +26,7 @@ from find.assist import assist as _assist
 from find.catalog import load_snapshot, search as _search, to_ics
 from find.category import draft_category as _draft_category, refine_criteria as _refine_criteria
 from find.classify import classify as _classify
-from find.discover import _topic, discover as _discover, load_discovered
+from find.discover import DISCOVER_DIR, _topic, discover as _discover, load_discovered
 from find.llm import default_client
 from find.profile import extract_profile as _extract_profile
 from find.refine import refine
@@ -103,10 +104,13 @@ def recommend(profile: dict | None = None, category: str | None = None, query: s
     matched = bool(found) or not query
     if not found and query:
         found = search(as_of, category)
-    items = sorted(check(profile or {}, [p["id"] for p in found], as_of),
-                   key=lambda c: (GROUPS.index(c["group"]) if c.get("group") in GROUPS else 3, -(c.get("score") or 0)))  # 안정 정렬이라 마감순 유지
-    counts = {g: sum(c.get("group") == g for c in items) for g in GROUPS}
-    return {"as_of": as_of, "query_matched": matched, "counts": counts, "brief": _brief(as_of, category, counts, items), "items": items}
+    items = _rank(check(profile or {}, [p["id"] for p in found], as_of))
+    return {"as_of": as_of, "query_matched": matched, **_brief(as_of, _KIND.get(category or "", "항목"), items), "items": items}
+
+
+def _rank(items: list[dict]) -> list[dict]:
+    """묶음 순 → 점수 높은 순. 안정 정렬이라 같은 점수는 마감순 유지."""
+    return sorted(items, key=lambda c: (GROUPS.index(c["group"]) if c.get("group") in GROUPS else 3, -(c.get("score") or 0)))
 
 
 _WEEK = "월화수목금토일"
@@ -198,10 +202,29 @@ _TITLE = {"높음": "◎ 가능성 높음", "보통": "○ 가능성 보통", "�
 _KIND = {"contest": "공모전", "job": "인턴·채용 공고", "tech": "개발 도구 소식"}
 
 
-def _brief(as_of: str, category: str | None, counts: dict, items: list[dict]) -> str:
-    """답의 뼈대(첫 줄 + 묶음 제목 + 항목 줄). 에이전트는 이걸 그대로 쓰고 앞뒤 한마디만 붙인다."""
+_ASK = {"age": "나이", "student": "재학 여부", "grade": "학년", "major": "전공", "employed": "취업 여부",
+        "team": "혼자인지 팀인지", "os": "쓰는 OS"}
+
+
+def _eul(word: str) -> str:
+    last = word[-1]
+    return "을" if "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 else "를"
+
+
+def _closing(items: list[dict]) -> str:
+    """끝 줄도 서버가 — 더 알려 주면 정확해지는 것(프로필에 없어서 '확인 필요'가 된 칸) + 이어서 할 일 하나."""
+    need = list(dict.fromkeys(_ASK[r["rule"]] for c in items for r in c.get("reasons", [])
+                              if r.get("ok") is None and r.get("rule") in _ASK and "프로필에" in r.get("text", "")))
+    first = f"{'·'.join(need)}{_eul(need[-1])} 알려 주시면 더 정확하게 따져 드릴게요. " if need else ""
+    ok = any(c.get("group") in GROUPS[:3] for c in items)
+    return first + ("마음에 드는 걸 골라 주시면 준비 체크리스트를 만들어 드릴게요." if ok else "조건이 바뀌면 다시 따져 드릴게요.")
+
+
+def _brief(as_of: str, label: str, items: list[dict]) -> dict:
+    """답 전체(첫 줄 + 묶음 제목 + 항목 줄 + 끝 줄). 에이전트는 이걸 글자 그대로 옮긴다 — 같은 질문이면 같은 답."""
+    counts = {g: sum(c.get("group") == g for c in items) for g in GROUPS}
     d = date.fromisoformat(as_of[:10])
-    head = f"{d.month}/{d.day}({_WEEK[d.weekday()]}) 기준으로 {_KIND.get(category or '', '항목')} {len(items)}개를 따져 봤어요."
+    head = f"{d.month}/{d.day}({_WEEK[d.weekday()]}) 기준으로 {label} {len(items)}개를 따져 봤어요."
     tally = [f"{'가능성 ' if not i else ''}{g} {counts[g]}개" for i, g in enumerate(g for g in GROUPS[:3] if counts.get(g))]
     tail = ", ".join(tally) + (", " if tally else "") + (f"안 되는 건 {counts[GROUPS[3]]}개" if counts.get(GROUPS[3]) else "")
     lines = [head + (f" {tail.rstrip(', ')}예요." if tail else "")]
@@ -209,18 +232,38 @@ def _brief(as_of: str, category: str | None, counts: dict, items: list[dict]) ->
         group = [c for c in items if c.get("group") == g]
         if group:
             lines += ["", _TITLE[g], *(c["line"] for c in group[:5])] + ([f"외 {len(group) - 5}개"] if len(group) > 5 else [])
-    return "\n".join(lines)
+    return {"counts": counts, "brief": "\n".join([*lines, "", _closing(items)])}
+
+
+MEMO_DIR = DISCOVER_DIR.parent / "memo"
+
+
+def _memo(kind: str, key: list, make, keep):
+    """심사 모드(FIND_AS_OF)에서만: Claude가 만든 결과를 파일로 남겨 같은 요청이면 같은 글을 바로 준다(재시작해도).
+    keep(out)이 거짓인 결과(규칙 대체 등)는 남기지 않는다."""
+    if not os.environ.get("FIND_AS_OF"):
+        return make()
+    digest = hashlib.sha1(json.dumps(key, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]
+    path = MEMO_DIR / _day() / f"{kind}-{digest}.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    out = make()
+    if keep(out):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
 
 
 @mcp.tool()
 def analyze_posting(text: str, profile: dict, as_of: str = "") -> dict:
-    """붙여 넣은 공고 본문(또는 링크가 든 글)을 고정 스키마로 추출해 바로 판정한다. 결과 모양은 check와 같다.
+    """붙여 넣은 공고 본문(또는 링크가 든 글)을 고정 스키마로 추출해 바로 판정한다. 결과 모양은 check와 같고, brief(답 전체 — 그대로 옮긴다)가 붙는다.
 
     Claude가 있으면 Claude로 추출(같은 본문이면 같은 결과), 없으면 정규식 규칙으로 추출(source로 구분).
     """
     as_of = _day(as_of)
-    p = refine(text, as_of, client=default_client())
-    return {**_judge(profile, p, as_of), "source": p["source"]}
+    p = _memo("posting", [text.strip(), as_of], lambda: refine(text, as_of, client=default_client()), lambda p: p["source"] == "llm")
+    c = _judge(profile, p, as_of)
+    return {**c, "source": p["source"], **_brief(as_of, "붙여 넣은 공고", [c])}
 
 
 @mcp.tool()
@@ -240,7 +283,11 @@ def assist(card: dict, kind: str, message: str = "", history: list[dict] | None 
     chat은 message와 history([{role, content}])로 이어지는 대화. Claude가 없으면 규칙 체크리스트로 답한다.
     me는 그때만 쓰는 나의 제약·기준 {busy, facts, notes, criteria} — 바쁜 기간은 피해서 짠다. 저장하지 않는다.
     """
-    return _assist(card, kind, message=message, history=history or (), client=default_client(), me=me, today=_day())
+    make = lambda: _assist(card, kind, message=message, history=history or (), client=default_client(), me=me, today=_day())
+    if kind == "chat":
+        return make()
+    busy = sorted((b.get("start"), b.get("end")) for b in (me or {}).get("busy") or [] if isinstance(b, dict))
+    return _memo(kind, [card.get("id") or card.get("title"), kind, busy], make, lambda out: out.get("source") == "llm")
 
 
 @mcp.tool()
@@ -250,7 +297,7 @@ def discover(query: str, as_of: str = "", sources: list[str] | None = None, prof
 
     profile의 학교·전공·학년으로 그 사람이 지원할 수 있는 것 위주로 찾고(나이·일정은 쓰지 않음),
     about은 그 분야 기준('무엇: …'·'왜: …'·'조건: …'·'빼기: …' 줄) — 있으면 그 기준에 맞는 것만. sources(링크)를 주면 그 사이트 위주로. found_sources는 그 분야의 공식 공지 페이지 — 저장해 두고 다음에 sources로 넘긴다.
-    같은 (query, sources, 학교·전공·학년, as_of)면 저장된 결과를 그대로 돌려준다. 찾은 항목은 check에 id로 넘겨 판정한다.
+    같은 (query, sources, 학교·전공·학년, as_of)면 저장된 결과를 그대로 돌려준다. profile을 주면 판정까지 해서 brief(답 전체)를 붙인다.
     known은 이 분야에 이미 있는 카드 [{title, url}] — 같은 공고를 다른 링크로 찾으면 그 링크로 맞춰 중복 카드를 막는다.
     웹 찾기는 1~2분 걸린다. 25초 안에 못 끝나면 status="searching"을 돌려주니 같은 인자로 다시 부르면 이어서 결과를 받는다.
     """
@@ -264,10 +311,14 @@ def discover(query: str, as_of: str = "", sources: list[str] | None = None, prof
             job = _JOBS[key] = _POOL.submit(_discover, query, day, sources, client=default_client(), context=profile,
                                              about=about, known=known, pinned=pinned)
     try:
-        return job.result(timeout=DISCOVER_WAIT)
+        found = job.result(timeout=DISCOVER_WAIT)
     except FutureTimeout:
         return {"query": query, "as_of": day, "status": "searching", "items": [],
                 "note": "웹에서 아직 찾는 중이에요(1~2분). 같은 인자로 discover를 한 번 더 부르면 이어서 결과를 받아요."}
+    if not found.get("items") or profile is None:
+        return found
+    items = _rank(check(profile, [p["id"] for p in found["items"]], day))  # 판정까지 한 번에 — check를 따로 부르지 않아도 된다
+    return {**found, "items": items, **_brief(day, f"웹에서 찾은 {_topic(query) if pinned else query}", items)}
 
 
 # 빌더(MCP 호출 제한 30초) 안에 답하려고 웹 찾기는 뒤에서 돌리고 25초만 기다린다.

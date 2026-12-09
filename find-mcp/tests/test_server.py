@@ -143,4 +143,21 @@ def test_same_person_said_differently_gets_same_verdicts_and_brief():
 
 def test_brief_follows_reply_skeleton():
     r = server.recommend({"age": 30, "employed": True}, "contest", "Superb AI", "2026-12-15")
-    assert r["brief"].splitlines()[2:] == ["✕ 안 돼요", "- 2027 제2회 Superb AI × BDAI Vision AI 해커톤: 마감 1/10(일) 23:59 (D-26) · 미취업자만, 재직 중이라 불가"]
+    assert r["brief"].splitlines()[2:] == ["✕ 안 돼요", "- 2027 제2회 Superb AI × BDAI Vision AI 해커톤: 마감 1/10(일) 23:59 (D-26) · 미취업자만, 재직 중이라 불가",
+                                          "", "조건이 바뀌면 다시 따져 드릴게요."]
+
+
+def test_closing_asks_only_for_missing_profile_fields():
+    r = server.recommend({"age": 23, "student": True, "solo": True}, "contest", "Superb AI", "2026-12-15")
+    assert r["brief"].endswith("취업 여부를 알려 주시면 더 정확하게 따져 드릴게요. 마음에 드는 걸 골라 주시면 준비 체크리스트를 만들어 드릴게요.")
+
+
+def test_memo_keeps_llm_answer_across_calls_in_judging_mode(monkeypatch, tmp_path):
+    monkeypatch.setenv("FIND_AS_OF", "2026-12-15")
+    monkeypatch.setattr(server, "MEMO_DIR", tmp_path)
+    answers = iter([{"text": "첫 답", "source": "llm"}, {"text": "다른 답", "source": "llm"}])
+    monkeypatch.setattr(server, "_assist", lambda *a, **k: next(answers))
+    card = {"id": "x", "title": "t"}
+    first = server.assist(card, "checklist", me={"busy": [{"name": "기말", "start": "2026-12-15", "end": "2026-12-21"}]})
+    again = server.assist({**card, "score": 1}, "checklist", me={"busy": [{"name": "시험", "start": "2026-12-15", "end": "2026-12-21"}]})
+    assert first == again == {"text": "첫 답", "source": "llm"}
