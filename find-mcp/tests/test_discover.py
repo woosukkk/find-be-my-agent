@@ -125,3 +125,15 @@ def test_search_words_are_fixed_and_key_ignores_spacing(tmp_path):
     again = FakeClaude([], [])
     discover("교환 학생", AS_OF, client=again, store_dir=tmp_path)
     assert not again.calls  # 띄어쓰기만 다르면 저장본을 다시 쓴다
+
+
+def test_pinned_mode_same_list_for_reworded_query_and_other_profiles(tmp_path):
+    url = "https://www.kosaf.go.kr/notice/1"
+    first = discover("대학생 장학금", AS_OF, client=FakeClaude([url], [_posting(url, title="국가장학금")]), store_dir=tmp_path,
+                     context={"major": "컴퓨터공학", "grade": 3}, pinned=True)
+    for q, me in [("장학금", {"major": "컴공", "grade": 3}), ("2027 장학금 공고", None), ("장학금", {"major": "경영"}), ("장학금 웹에서 찾기", {"school": "세종대"})]:
+        again = discover(q, AS_OF, client=FakeClaude([], []), store_dir=tmp_path, context=me, pinned=True)
+        assert again == first  # 말·프로필이 달라도 주제어(장학금)가 같으면 저장본 그대로
+    fresh = FakeClaude([url], [])
+    discover("장학금", AS_OF, client=fresh, store_dir=tmp_path, context={"school": "서울대"})  # 앱(비고정)은 사람마다 따로 찾는다
+    assert fresh.calls

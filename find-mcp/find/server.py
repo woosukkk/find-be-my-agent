@@ -25,7 +25,7 @@ from find.assist import assist as _assist
 from find.catalog import load_snapshot, search as _search, to_ics
 from find.category import draft_category as _draft_category, refine_criteria as _refine_criteria
 from find.classify import classify as _classify
-from find.discover import discover as _discover, load_discovered
+from find.discover import _topic, discover as _discover, load_discovered
 from find.llm import default_client
 from find.profile import extract_profile as _extract_profile
 from find.refine import refine
@@ -179,12 +179,14 @@ def discover(query: str, as_of: str = "", sources: list[str] | None = None, prof
     웹 찾기는 1~2분 걸린다. 25초 안에 못 끝나면 status="searching"을 돌려주니 같은 인자로 다시 부르면 이어서 결과를 받는다.
     """
     day = _day(as_of)
-    key = json.dumps([query, day, sources, profile, about, known], ensure_ascii=False, sort_keys=True, default=str)
+    pinned = bool(os.environ.get("FIND_AS_OF"))  # 심사 모드: 주제어만으로 저장·조회 — 같은 질문이면 늘 같은 공고 목록
+    key = json.dumps([_topic(query), day, sources] if pinned else [query, day, sources, profile, about, known],
+                     ensure_ascii=False, sort_keys=True, default=str)
     with _JOBS_LOCK:
         job = _JOBS.get(key)
         if job is None or (job.done() and job.exception() is not None):  # 실패한 찾기는 다음 호출에서 다시
             job = _JOBS[key] = _POOL.submit(_discover, query, day, sources, client=default_client(), context=profile,
-                                             about=about, known=known)
+                                             about=about, known=known, pinned=pinned)
     try:
         return job.result(timeout=DISCOVER_WAIT)
     except FutureTimeout:

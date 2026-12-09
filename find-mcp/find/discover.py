@@ -66,6 +66,17 @@ def _norm(query: str) -> str:
     return " ".join(query.lower().split())
 
 
+# 주제어가 아닌 말 — "대학생 장학금"·"장학금 공고"·"2027 장학금"이 모두 "장학금" 하나로 저장·조회되게
+GENERIC = {"대학생", "대학", "학부생", "재학생", "학생", "프로그램", "공고", "모집", "모집공고", "지원", "신청", "찾기", "정보",
+           "관련", "웹", "웹에서", "지금", "국내", "2026", "2027", "2026년", "2027년"}
+
+
+def _topic(query: str) -> str:
+    """검색어에서 주제어만. 전부 일반어면 원래 검색어 그대로."""
+    words = [w for w in _norm(query).split() if w not in GENERIC]
+    return " ".join(words) or _norm(query)
+
+
 def _key(query: str, sources: list[str], who: str = "", about: str = "") -> str:
     """같은 날 (분야, 출처, 내 정보, 기준)이 같으면 같은 결과. 띄어쓰기·대소문자 차이는 같은 것으로 본다.
     기준은 키에 남긴다 — 사용자가 기준을 바꾸면 그날이라도 새로 찾아야 하니까."""
@@ -195,14 +206,17 @@ def _found_sources(raw: str, seen: set[str], sources: list[str]) -> list[str]:
 
 
 def discover(query: str, as_of: str, sources: list[str] | None = None, client=None, store_dir: Path = DISCOVER_DIR,
-             context: dict | None = None, about: str = "", known: list[dict] | None = None) -> dict:
+             context: dict | None = None, about: str = "", known: list[dict] | None = None, pinned: bool = False) -> dict:
     """관심 분야 공고 찾기. 같은 (분야, 출처, 내 정보, 기준일)이면 저장된 결과를 그대로 돌려준다.
-    known: 이 분야에 이미 있는 카드 [{title, url}] — 같은 공고를 다른 링크로 찾으면 그 링크(=같은 id)로 맞춰 카드가 2장 되지 않게."""
+    known: 이 분야에 이미 있는 카드 [{title, url}] — 같은 공고를 다른 링크로 찾으면 그 링크(=같은 id)로 맞춰 카드가 2장 되지 않게.
+    pinned(심사 모드): 주제어만으로 저장·조회한다 — 에이전트가 검색어·프로필을 조금 다르게 넘겨도 같은 공고 목록.
+    목록은 사람과 무관하고, 사람마다 다른 판정은 check가 규칙으로 한다."""
     sources = [s.strip() for s in (sources or []) if s.strip()]
     known = [k for k in (known or []) if isinstance(k.get("url"), str) and k["url"].startswith(("http://", "https://"))][:50]
     who = _who({k: v for k, v in (context or {}).items() if k in CONTEXT_KEYS})
     about = (about or "")[:600]
-    path = store_dir / as_of / f"{_key(query, sources, who, about)}.json"
+    # 검색은 원래 문장으로(주제어만 넣으면 덜 찾는다), 저장 키만 주제어로
+    path = store_dir / as_of / f"{_key(_topic(query), sources) if pinned else _key(query, sources, who, about)}.json"
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     if client is None:
