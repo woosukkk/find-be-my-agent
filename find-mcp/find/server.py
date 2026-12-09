@@ -276,13 +276,20 @@ def classify(text: str) -> dict:
 
 
 @mcp.tool()
-def assist(card: dict, kind: str, message: str = "", history: list[dict] | None = None, me: dict | None = None) -> dict:
-    """진행하기로 한 카드(check 결과 하나)에 대해 돕는다. kind: checklist | ideas | chat.
+def assist(card: dict | None = None, kind: str = "checklist", message: str = "", history: list[dict] | None = None,
+           me: dict | None = None, id: str = "") -> dict:
+    """진행하기로 한 항목에 대해 돕는다. kind: checklist | ideas | chat.
+
+    id: recommend·discover 결과 items의 id만 넘기면 된다(카드 전체를 옮겨 적지 않는다). 서버가 me의 바쁜 기간으로 다시 판정해 쓴다.
+    card: id 대신 카드(check 결과 하나)를 그대로 넘겨도 된다.
 
     ideas는 공모전이면 아이디어 5개(개선 1·참신 2·그 밖 2), 지원서면 작성 방향 A/B, 기술이면 적용안 3개.
     chat은 message와 history([{role, content}])로 이어지는 대화. Claude가 없으면 규칙 체크리스트로 답한다.
     me는 그때만 쓰는 나의 제약·기준 {busy, facts, notes, criteria} — 바쁜 기간은 피해서 짠다. 저장하지 않는다.
     """
+    if id:  # 모델이 큰 카드를 옮기다 줄이거나 빠뜨려도 같은 카드로 판정되게, 서버가 id로 다시 만든다
+        card = check({"busy": (me or {}).get("busy") or []}, [id], _day())[0]
+    card = card or {}
     make = lambda: _assist(card, kind, message=message, history=history or (), client=default_client(), me=me, today=_day())
     if kind == "chat":
         return make()

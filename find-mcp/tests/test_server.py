@@ -168,3 +168,12 @@ def test_offline_mode_never_builds_a_model_client(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
     monkeypatch.setenv("FIND_OFFLINE", "1")
     assert llm.default_client() is None  # 빌더 배포: 이용자 입력을 외부 모델로 보내지 않는다
+
+
+def test_assist_by_id_rebuilds_the_same_card_as_recommend(monkeypatch, tmp_path):
+    monkeypatch.setenv("FIND_AS_OF", "2026-12-15")
+    monkeypatch.setattr(server, "MEMO_DIR", tmp_path)
+    busy = [{"name": "기말고사", "start": "2026-12-15", "end": "2026-12-21"}]
+    card = server.recommend(profile={"busy": busy}, query="생성형 AI 에이전트", as_of="2026-12-15")["items"][0]
+    by_id = server.assist(id=card["id"], kind="checklist", me={"busy": busy})
+    assert by_id == server.assist(card, "checklist", me={"busy": busy})
