@@ -1,0 +1,33 @@
+{
+ "query": "교환학생",
+ "sources": [],
+ "as_of": "2026-12-15",
+ "items": [
+  {
+   "id": "web-d12fd15ba3",
+   "category": "교환학생",
+   "title": "2027학년도 1학기 국제협력본부 주관 교환학생 후보자 모집",
+   "org": "서울대학교 국제협력본부",
+   "url": "https://linguist.snu.ac.kr/23600/",
+   "deadline": null,
+   "deadline_text": null,
+   "summary": "서울대 국제협력본부가 주관하는 2027학년도 1학기 교환학생 후보자 모집입니다. 기준일보다 약 5개월 전에 올라온 공고라 이미 마감됐을 가능성이 높지만, 원문에서 마감일은 확인하지 못했습니다.",
+   "tags": [
+    "교환학생",
+    "서울대",
+    "2027학년도 1학기"
+   ],
+   "eligibility": {
+    "students_only": true,
+    "other": [
+     "서울대 학생만 지원할 수 있습니다"
+    ]
+   },
+   "events": [],
+   "source": "web"
+  }
+ ],
+ "found_sources": [
+  "https://linguist.snu.ac.kr/23600/"
+ ]
+}
