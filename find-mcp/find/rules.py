@@ -111,7 +111,10 @@ def check_applicability(profile: dict, posting: dict) -> dict:
     if q.get("runtimes"):
         missing = [x for x in q["runtimes"] if x not in (env.get("runtimes") or [])]
         need = ", ".join(q["runtimes"])
-        if missing:
+        lacks = {str(x).strip().lower().replace(" ", "-") for x in env.get("missing") or []}  # "없다·안 쓴다"고 말한 것
+        if no := [x for x in q["runtimes"] if x.lower() in lacks]:
+            out.append(_r("runtime", False, f"필요 {need} — {', '.join(no)} 없다고 함"))
+        elif missing:
             out.append(_r("runtime", None, f"필요 {need} — {', '.join(missing)} 설치 필요"))
         else:
             out.append(_r("runtime", True, f"필요 {need}, 이미 있음"))

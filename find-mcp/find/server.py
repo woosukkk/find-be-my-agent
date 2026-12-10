@@ -13,7 +13,7 @@ import re
 import sys
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import anyio
 from mcp.server.mcpserver import MCPServer
@@ -48,7 +48,7 @@ CATEGORIES = [
     {"id": "tech", "label": "기술", "judge": "applicability", "about": "개발 도구·플러그인·라이브러리 소식"},
 ]
 _JUDGE = {c["id"]: c["judge"] for c in CATEGORIES}
-_BRIEF = ("id", "category", "title", "org", "deadline", "deadline_text", "summary", "url")
+_BRIEF = ("id", "category", "title", "org", "deadline", "deadline_text", "summary", "url", "events")  # events: 발표·시상식 등 세부 질문 답
 
 
 def _day(as_of: str = "") -> str:
@@ -92,29 +92,48 @@ _ORDER = {"가능": 0, "확인 필요": 1, "불가": 2}
 
 @mcp.tool()
 def recommend(profile: dict | None = None, category: str | None = None, query: str | None = None, as_of: str = "",
-              sort: str = "deadline", desc: bool = False) -> dict:
+              sort: str = "deadline", desc: bool = False, due: str = "") -> dict:
     """찾기와 판정을 한 번에. 마감이 안 지난 항목을 찾아 내 조건으로 판정하고, sort 순서로 돌려준다(기본: 마감 가까운 순).
 
     "내가 낼 수 있는 공모전", "지원 가능한 인턴", "쓸 만한 개발 도구 소식"처럼 찾고 따지는 질문은 이 도구 하나로 끝난다.
     profile은 check와 같은 모양이고 모르는 칸은 빼면 된다(그 조건은 '확인 필요').
     category: job | contest | tech (없으면 전체). 여러 분야는 쉼표로(예: "contest,job").
-    query: 공고 이름의 핵심 단어(별칭 포함). 맞는 항목이 없으면 query 없이 그 분야 전체를 돌려주고 query_matched=false.
+    query: 공고 이름의 핵심 단어(별칭 포함). 공고 여러 개는 쉼표로(예: "AI 불씨, 생성형 AI"). 맞는 항목이 없으면 query 없이 그 분야 전체를 돌려주고 query_matched=false.
+    due: 마감 기간으로 거르기 — today | tomorrow | this_week(이번 주 일요일까지) | this_month | 숫자(오늘부터 N일 안). 마감일 없는 항목은 빠진다.
     sort: deadline(마감) | group(가능성 묶음 → 점수) | score(점수) | free_days(남은 준비일) | need_days(필요 준비일) | title(이름).
     desc: true면 반대로(마감 먼 순, 점수 낮은 순 …). deadline·need_days·title은 기본이 작은 것부터, score·free_days는 큰 것부터.
     항목마다 group(가능성 높음·보통·낮음, 확실히 안 되면 '안 돼요')·score(100점, 막히면 null)·blocked(막힌 이유)·free_days(남은 준비일)·need_days(필요 준비일).
-    결과: {as_of(기준일), query_matched, counts(묶음별), sort, brief(답 뼈대 — 그대로 옮긴다), items(각각 line = 답에 쓰는 한 줄)}.
+    결과: {as_of(기준일), query_matched, counts(묶음별), sort, brief(답 뼈대 — 그대로 옮긴다), items(각각 line = 답에 쓰는 한 줄, summary·events = 세부 질문의 근거)}.
     """
     as_of = _day(as_of)
     cats = [c.strip() for c in (category or "").split(",") if c.strip()] or [None]
-    look = lambda q: list({p["id"]: p for c in cats for p in search(as_of, c, q)}.values())  # noqa: E731
-    found = look(query)
+    parts = [q.strip() for q in (query or "").split(",") if q.strip()] or [None]
+    look = lambda qs: list({p["id"]: p for q in qs for c in cats for p in search(as_of, c, q)}.values())  # noqa: E731
+    found = look(parts)
     matched = bool(found) or not query
     if not found and query:
-        found = look(None)
+        found = look([None])
+    cut = _cutoff(as_of, due)
+    if cut:
+        found = [p for p in found if p.get("deadline") and p["deadline"][:10] <= cut]
     sort = sort if sort in _SORT else "deadline"
     items = _rank(check(profile or {}, [p["id"] for p in found], as_of), sort, desc)
     label = "·".join(_KIND.get(c or "", "항목") for c in cats)
+    if cut:
+        label = f"{int(cut[5:7])}/{int(cut[8:])}까지 마감인 {label}"
     return {"as_of": as_of, "query_matched": matched, "sort": sort, **_brief(as_of, label, items, sort, desc), "items": items}
+
+
+def _cutoff(as_of: str, due: str) -> str:
+    """due → 마감 상한 날짜(YYYY-MM-DD). 모르는 값이면 ''(거르지 않음). 요일·말일 계산을 모델에 맡기지 않는다."""
+    d, due = date.fromisoformat(as_of[:10]), str(due or "").strip().lower()
+    if due.isdigit():
+        return (d + timedelta(days=int(due))).isoformat()
+    if due == "this_month":
+        nxt = date(d.year + d.month // 12, d.month % 12 + 1, 1)
+        return (nxt - timedelta(days=1)).isoformat()
+    days = {"today": 0, "tomorrow": 1, "this_week": 6 - d.weekday()}.get(due)
+    return (d + timedelta(days=days)).isoformat() if days is not None else ""
 
 
 # 정렬 이름(답 첫 줄에 쓰는 말: 기본 방향, 반대 방향)과 열쇠. 값이 없는 항목은 방향과 상관없이 맨 뒤.
@@ -254,6 +273,10 @@ def _brief(as_of: str, label: str, items: list[dict], sort: str = "deadline", de
     grouped = sort == "group"
     order = "" if grouped or len(items) < 2 else f" {_SORT[sort][desc]} 순으로"
     head = f"{d.month}/{d.day}({_WEEK[d.weekday()]}) 기준으로 {label} {len(items)}개를{order} 따져 봤어요."
+    if not items:
+        last = label[-1]
+        ga = "이" if "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 else "가"
+        return {"counts": counts, "brief": f"{d.month}/{d.day}({_WEEK[d.weekday()]}) 기준으로 {label}{ga} 없어요. 기간이나 조건을 바꿔 다시 물어봐 주세요."}
     mark = lambda g: "" if grouped else _TITLE[g].split()[0] + " "  # noqa: E731
     tally = [f"{mark(g)}{'가능성 ' if not i else ''}{g} {counts[g]}개" for i, g in enumerate(g for g in GROUPS[:3] if counts.get(g))]
     tail = ", ".join(tally) + (", " if tally else "") + (f"{mark(GROUPS[3])}안 되는 건 {counts[GROUPS[3]]}개" if counts.get(GROUPS[3]) else "")

@@ -211,3 +211,25 @@ def test_sort_follows_request_and_mixes_categories():
     late = server.recommend({}, "contest", None, "2026-12-15", desc=True)["items"]
     assert [c["deadline"] for c in late] == sorted((c["deadline"] for c in late), reverse=True)
     assert server.recommend({}, "contest", None, "2026-12-15", sort="상금")["sort"] == "deadline"  # 모르는 기준은 기본으로
+
+
+def test_due_filters_by_deadline_window_and_says_when_empty():
+    r = server.recommend({}, None, None, "2026-12-15", due="tomorrow")
+    assert [c["id"] for c in r["items"]] == ["counterpoint-backend-data-intern"] and "12/16까지 마감인 항목" in r["brief"]
+    week = server.recommend({}, "contest", None, "2026-12-15", due="this_week")["items"]  # 화요일 → 일요일 12/20
+    assert {c["id"] for c in week} == {"sjcu-ai-spark-contest-2026"}
+    assert server.recommend({}, "contest", None, "2026-12-15", due="today")["brief"] == \
+        "12/15(화) 기준으로 12/15까지 마감인 공모전이 없어요. 기간이나 조건을 바꿔 다시 물어봐 주세요."
+
+
+def test_several_postings_in_one_query_and_events_for_detail_questions():
+    r = server.recommend({}, "contest", "AI 불씨, 생성형 AI", "2026-12-15")
+    assert {c["id"] for c in r["items"]} == {"sjcu-ai-spark-contest-2026", "sjcu-genai-agent-contest-2026"}
+    sup = server.recommend({}, "contest", "Superb AI", "2026-12-15")["items"][0]
+    assert any("오프라인" in e["name"] for e in sup["events"])
+
+
+def test_tool_the_user_says_they_lack_blocks_tech_item():
+    r = server.recommend({"env": {"missing": ["Claude Code"]}}, "tech", None, "2026-12-15")
+    blocked = {c["id"] for c in r["items"] if c["group"] == "안 돼요"}
+    assert "tech-claude-code-setup" in blocked and "tech-scrapling" not in blocked
