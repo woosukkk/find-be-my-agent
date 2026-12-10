@@ -91,27 +91,52 @@ _ORDER = {"가능": 0, "확인 필요": 1, "불가": 2}
 
 
 @mcp.tool()
-def recommend(profile: dict | None = None, category: str | None = None, query: str | None = None, as_of: str = "") -> dict:
-    """찾기와 판정을 한 번에. 마감이 안 지난 항목을 찾아 내 조건으로 판정하고, 묶음(높음 → 보통 → 낮음 → 안 돼요) → 점수 높은 순 → 마감순으로 돌려준다.
+def recommend(profile: dict | None = None, category: str | None = None, query: str | None = None, as_of: str = "",
+              sort: str = "deadline", desc: bool = False) -> dict:
+    """찾기와 판정을 한 번에. 마감이 안 지난 항목을 찾아 내 조건으로 판정하고, sort 순서로 돌려준다(기본: 마감 가까운 순).
 
     "내가 낼 수 있는 공모전", "지원 가능한 인턴", "쓸 만한 개발 도구 소식"처럼 찾고 따지는 질문은 이 도구 하나로 끝난다.
-    profile은 check와 같은 모양이고 모르는 칸은 빼면 된다(그 조건은 '확인 필요'). category: job | contest | tech (없으면 전체).
+    profile은 check와 같은 모양이고 모르는 칸은 빼면 된다(그 조건은 '확인 필요').
+    category: job | contest | tech (없으면 전체). 여러 분야는 쉼표로(예: "contest,job").
     query: 공고 이름의 핵심 단어(별칭 포함). 맞는 항목이 없으면 query 없이 그 분야 전체를 돌려주고 query_matched=false.
+    sort: deadline(마감) | group(가능성 묶음 → 점수) | score(점수) | free_days(남은 준비일) | need_days(필요 준비일) | title(이름).
+    desc: true면 반대로(마감 먼 순, 점수 낮은 순 …). deadline·need_days·title은 기본이 작은 것부터, score·free_days는 큰 것부터.
     항목마다 group(가능성 높음·보통·낮음, 확실히 안 되면 '안 돼요')·score(100점, 막히면 null)·blocked(막힌 이유)·free_days(남은 준비일)·need_days(필요 준비일).
-    결과: {as_of(기준일), query_matched, counts(묶음별), brief(답 뼈대 — 그대로 옮긴다), items(각각 line = 답에 쓰는 한 줄)}.
+    결과: {as_of(기준일), query_matched, counts(묶음별), sort, brief(답 뼈대 — 그대로 옮긴다), items(각각 line = 답에 쓰는 한 줄)}.
     """
     as_of = _day(as_of)
-    found = search(as_of, category, query)
+    cats = [c.strip() for c in (category or "").split(",") if c.strip()] or [None]
+    look = lambda q: list({p["id"]: p for c in cats for p in search(as_of, c, q)}.values())  # noqa: E731
+    found = look(query)
     matched = bool(found) or not query
     if not found and query:
-        found = search(as_of, category)
-    items = _rank(check(profile or {}, [p["id"] for p in found], as_of))
-    return {"as_of": as_of, "query_matched": matched, **_brief(as_of, _KIND.get(category or "", "항목"), items), "items": items}
+        found = look(None)
+    sort = sort if sort in _SORT else "deadline"
+    items = _rank(check(profile or {}, [p["id"] for p in found], as_of), sort, desc)
+    label = "·".join(_KIND.get(c or "", "항목") for c in cats)
+    return {"as_of": as_of, "query_matched": matched, "sort": sort, **_brief(as_of, label, items, sort, desc), "items": items}
 
 
-def _rank(items: list[dict]) -> list[dict]:
-    """묶음 순 → 점수 높은 순. 안정 정렬이라 같은 점수는 마감순 유지."""
-    return sorted(items, key=lambda c: (GROUPS.index(c["group"]) if c.get("group") in GROUPS else 3, -(c.get("score") or 0)))
+# 정렬 이름(답 첫 줄에 쓰는 말: 기본 방향, 반대 방향)과 열쇠. 값이 없는 항목은 방향과 상관없이 맨 뒤.
+_SORT = {"deadline": ("마감 가까운", "마감 먼"), "group": ("가능성 높은", "가능성 낮은"), "score": ("점수 높은", "점수 낮은"),
+         "free_days": ("준비일 넉넉한", "준비일 빠듯한"), "need_days": ("준비 기간 짧은", "준비 기간 긴"), "title": ("이름", "이름 역")}
+
+
+def _sort_value(c: dict, sort: str):
+    if sort == "group":
+        return (GROUPS.index(c["group"]) if c.get("group") in GROUPS else 3, -(c.get("score") or 0))
+    if sort == "deadline":
+        return c.get("deadline")
+    if sort == "title":
+        return c.get("title") or c.get("id")
+    v = c.get(sort)
+    return None if v is None else -v if sort in ("score", "free_days") else v
+
+
+def _rank(items: list[dict], sort: str = "deadline", desc: bool = False) -> list[dict]:
+    """sort 순(값 없는 항목은 맨 뒤). 안정 정렬이라 같은 값이면 원래(마감·id) 순서."""
+    have = [c for c in items if _sort_value(c, sort) is not None]
+    return sorted(have, key=lambda c: _sort_value(c, sort), reverse=desc) + [c for c in items if _sort_value(c, sort) is None]
 
 
 _WEEK = "월화수목금토일"
@@ -221,15 +246,22 @@ def _closing(items: list[dict]) -> str:
     return first + ("마음에 드는 걸 골라 주시면 준비 체크리스트를 만들어 드릴게요." if ok else "조건이 바뀌면 다시 따져 드릴게요.")
 
 
-def _brief(as_of: str, label: str, items: list[dict]) -> dict:
-    """답 전체(첫 줄 + 묶음 제목 + 항목 줄 + 끝 줄). 에이전트는 이걸 글자 그대로 옮긴다 — 같은 질문이면 같은 답."""
+def _brief(as_of: str, label: str, items: list[dict], sort: str = "deadline", desc: bool = False) -> dict:
+    """답 전체(첫 줄 + 항목 줄 + 끝 줄). 에이전트는 이걸 글자 그대로 옮긴다 — 같은 질문이면 같은 답.
+    sort=group이면 묶음 제목 아래로 나누고, 그 밖에는 한 목록에 묶음 기호(◎○△✕)를 앞에 붙인다."""
     counts = {g: sum(c.get("group") == g for c in items) for g in GROUPS}
     d = date.fromisoformat(as_of[:10])
-    head = f"{d.month}/{d.day}({_WEEK[d.weekday()]}) 기준으로 {label} {len(items)}개를 따져 봤어요."
-    tally = [f"{'가능성 ' if not i else ''}{g} {counts[g]}개" for i, g in enumerate(g for g in GROUPS[:3] if counts.get(g))]
-    tail = ", ".join(tally) + (", " if tally else "") + (f"안 되는 건 {counts[GROUPS[3]]}개" if counts.get(GROUPS[3]) else "")
+    grouped = sort == "group"
+    order = "" if grouped or len(items) < 2 else f" {_SORT[sort][desc]} 순으로"
+    head = f"{d.month}/{d.day}({_WEEK[d.weekday()]}) 기준으로 {label} {len(items)}개를{order} 따져 봤어요."
+    mark = lambda g: "" if grouped else _TITLE[g].split()[0] + " "  # noqa: E731
+    tally = [f"{mark(g)}{'가능성 ' if not i else ''}{g} {counts[g]}개" for i, g in enumerate(g for g in GROUPS[:3] if counts.get(g))]
+    tail = ", ".join(tally) + (", " if tally else "") + (f"{mark(GROUPS[3])}안 되는 건 {counts[GROUPS[3]]}개" if counts.get(GROUPS[3]) else "")
     lines = [head + (f" {tail.rstrip(', ')}예요." if tail else "")]
-    for g in GROUPS:
+    if not grouped:
+        shown = [f"- {mark(c['group'])}{c['line'][2:]}" if c.get("group") in GROUPS else c["line"] for c in items[:10]]
+        lines += ["", *shown] + ([f"외 {len(items) - 10}개"] if len(items) > 10 else [])
+    for g in GROUPS if grouped else ():
         group = [c for c in items if c.get("group") == g]
         if group:
             lines += ["", _TITLE[g], *(c["line"] for c in group[:5])] + ([f"외 {len(group) - 5}개"] if len(group) > 5 else [])

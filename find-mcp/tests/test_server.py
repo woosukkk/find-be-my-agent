@@ -82,7 +82,10 @@ def test_recommend_finds_and_judges_in_one_call():
     out = server.recommend(profile={**ME, "employed": True}, category="contest", as_of=AS_OF)
     groups = [c["group"] for c in out["items"]]
     assert out["as_of"] == AS_OF and sum(out["counts"].values()) == len(groups)
-    assert groups == sorted(groups, key=server.GROUPS.index)  # 높음 → 보통 → 낮음 → 안 돼요
+    dues = [c["deadline"] for c in out["items"] if c.get("deadline")]
+    assert dues == sorted(dues)  # 기본은 마감 가까운 순
+    by_group = server.recommend(profile={**ME, "employed": True}, category="contest", as_of=AS_OF, sort="group")
+    assert [c["group"] for c in by_group["items"]] == sorted(groups, key=server.GROUPS.index)  # 높음 → 보통 → 낮음 → 안 돼요
     assert next(c for c in out["items"] if c["id"] == "superb-ai-bdai-vision-hackathon-2")["group"] == "안 돼요"
 
 
@@ -138,12 +141,12 @@ def test_same_person_said_differently_gets_same_verdicts_and_brief():
     a, b = server.recommend(plain, "job", None, "2026-12-15"), server.recommend(said, "job", None, "2026-12-15")
     assert [(c["id"], c["group"], c["score"]) for c in a["items"]] == [(c["id"], c["group"], c["score"]) for c in b["items"]]
     assert a["brief"] == b["brief"] and a["brief"].startswith("12/15(화) 기준으로 인턴·채용 공고")
-    assert all(c["line"] in a["brief"] for c in a["items"][:5])
+    assert all(c["line"][2:] in a["brief"] for c in a["items"][:5])
 
 
 def test_brief_follows_reply_skeleton():
     r = server.recommend({"age": 30, "employed": True}, "contest", "Superb AI", "2026-12-15")
-    assert r["brief"].splitlines()[2:] == ["✕ 안 돼요", "- 2027 제2회 Superb AI × BDAI Vision AI 해커톤: 마감 1/10(일) 23:59 (D-26) · 미취업자만, 재직 중이라 불가",
+    assert r["brief"].splitlines()[2:] == ["- ✕ 2027 제2회 Superb AI × BDAI Vision AI 해커톤: 마감 1/10(일) 23:59 (D-26) · 미취업자만, 재직 중이라 불가",
                                           "", "조건이 바뀌면 다시 따져 드릴게요."]
 
 
@@ -198,3 +201,13 @@ def test_short_hecto_name_and_bare_link_and_career():
     assert server.analyze_posting("이 링크 공고 봐줘 https://example.com/contest/123", {}, "2026-12-15")["items"] == []
     r = server.analyze_posting("ML 엔지니어 인턴\n자격: 관련 경력 3년 이상\n마감: 2027.01.10", {}, "2026-12-15")
     assert "관련 경력 3년 이상" in r["brief"]
+
+
+def test_sort_follows_request_and_mixes_categories():
+    r = server.recommend({}, "contest,job", None, "2026-12-15", sort="free_days")
+    assert {c["category"] for c in r["items"]} == {"contest", "job"} and "준비일 넉넉한 순으로" in r["brief"]
+    free = [c["free_days"] for c in r["items"] if c.get("free_days") is not None]
+    assert free == sorted(free, reverse=True) and r["items"][-1].get("free_days") is None  # 값 없는 건 맨 뒤
+    late = server.recommend({}, "contest", None, "2026-12-15", desc=True)["items"]
+    assert [c["deadline"] for c in late] == sorted((c["deadline"] for c in late), reverse=True)
+    assert server.recommend({}, "contest", None, "2026-12-15", sort="상금")["sort"] == "deadline"  # 모르는 기준은 기본으로
