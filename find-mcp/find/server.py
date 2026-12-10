@@ -283,7 +283,8 @@ def _eul(word: str) -> str:
 def _closing(items: list[dict]) -> str:
     """끝 줄도 서버가 — 더 알려 주면 정확해지는 것(프로필에 없어서 '확인 필요'가 된 칸) + 이어서 할 일 하나."""
     need = list(dict.fromkeys(_ASK[r["rule"]] for c in items for r in c.get("reasons", [])
-                              if r.get("ok") is None and r.get("rule") in _ASK and "프로필에" in r.get("text", "")))
+                              if c.get("group") != GROUPS[3]  # 이미 안 되는 항목 때문에 더 묻지 않는다
+                              and r.get("ok") is None and r.get("rule") in _ASK and "프로필에" in r.get("text", "")))
     first = f"{'·'.join(need)}{_eul(need[-1])} 알려 주시면 더 정확하게 따져 드릴게요. " if need else ""
     ok = any(c.get("group") in GROUPS[:3] for c in items)
     return first + ("마음에 드는 걸 골라 주시면 준비 체크리스트를 만들어 드릴게요." if ok else "조건이 바뀌면 다시 따져 드릴게요.")
@@ -295,7 +296,8 @@ def _brief(as_of: str, label: str, items: list[dict], sort: str = "deadline", de
     counts = {g: sum(c.get("group") == g for c in items) for g in GROUPS}
     d = date.fromisoformat(as_of[:10])
     grouped = sort == "group"
-    order = "" if grouped or len(items) < 2 else f" {_SORT[sort][desc]} 순으로"
+    no_dates = sort == "deadline" and not any(c.get("deadline") for c in items)  # 개발 도구 소식처럼 마감이 없으면 순서 말을 뺀다
+    order = "" if grouped or no_dates or len(items) < 2 else f" {_SORT[sort][desc]} 순으로"
     head = f"{d.month}/{d.day}({_WEEK[d.weekday()]}) 기준으로 {label} {len(items)}개를{order} 따져 봤어요."
     if not items:
         last = label[-1]

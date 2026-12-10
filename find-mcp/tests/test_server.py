@@ -265,3 +265,13 @@ def test_other_as_of_is_told_when_day_is_pinned(monkeypatch):
     b = server.recommend({}, "contest", None, "2027-03-01")["brief"]
     assert b.startswith("피니는 12/15(화) 기준 공고로만 따질 수 있어서")
     assert not server.recommend({}, "contest", None, "2026-12-15")["brief"].startswith("피니는")
+
+
+def test_tech_list_without_deadlines_does_not_claim_deadline_order():
+    b = server.recommend({}, "tech", None, "2026-12-15")["brief"]
+    assert "개발 도구 소식 6개를 따져 봤어요." in b and "마감 가까운" not in b
+
+
+def test_closing_does_not_ask_for_info_only_blocked_items_need():
+    b = server.recommend({"level": "고등학생"}, "contest", "Superb AI", "2026-12-15")["brief"]
+    assert "취업 여부" not in b

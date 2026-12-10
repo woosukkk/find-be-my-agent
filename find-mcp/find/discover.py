@@ -227,7 +227,7 @@ def discover(query: str, as_of: str, sources: list[str] | None = None, client=No
             if d.get("items") and sorted(d.get("sources") or []) == sorted(sources) and (want <= have or have <= want):
                 return d
     if client is None:
-        return {"query": query, "sources": sources, "as_of": as_of, "items": [], "note": "이 분야는 미리 찾아 둔 공고가 없어서 지금은 웹에서 찾지 못해요"}
+        return {"query": query, "sources": sources, "as_of": as_of, "items": [], "note": "이 분야는 기준일에 미리 찾아 둔 공고가 없어서 웹 결과를 드릴 수 없어요. 관심 있는 공고의 본문을 붙여 넣어 주시면 같은 규칙으로 바로 따져 드릴게요."}
     found, seen = _web(client, query, as_of, sources, who, about)
     seen |= {k["url"] for k in known}  # 저장된 카드 링크는 예전에 실제로 본 것
     listed = found + ("\n\n이미 저장된 공고:\n" + "\n".join(f"- {str(k.get('title') or '')[:80]} | {k['url']}" for k in known) if known else "")
