@@ -147,6 +147,11 @@ def test_brief_follows_reply_skeleton():
                                           "", "조건이 바뀌면 다시 따져 드릴게요."]
 
 
+def test_overseas_resident_is_blocked_from_domestic_contest():
+    r = server.recommend({"overseas": "yes"}, "contest", "AI 불씨", "2026-12-15")
+    assert r["items"][0]["group"] == "안 돼요" and "해외 거주라 불가" in r["brief"]
+
+
 def test_closing_asks_only_for_missing_profile_fields():
     r = server.recommend({"age": 23, "student": True, "solo": True}, "contest", "Superb AI", "2026-12-15")
     assert r["brief"].endswith("취업 여부를 알려 주시면 더 정확하게 따져 드릴게요. 마음에 드는 걸 골라 주시면 준비 체크리스트를 만들어 드릴게요.")

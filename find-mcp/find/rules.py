@@ -65,6 +65,9 @@ def check_eligibility(profile: dict, posting: dict) -> dict:
         else:
             out.append(_r("employed", not emp, "미취업자만, " + ("재직 중이라 불가" if emp else "미취업")))
 
+    if e.get("domestic_only") and profile.get("overseas"):  # 거주지를 모르면 아래 '직접 확인' 문장만 남긴다
+        out.append(_r("residence", False, "국내 거주자만 참가, 해외 거주라 불가"))
+
     if e.get("open_to"):  # 원문에서 확인한 '누구나' 대상(예: 일반인 및 재학생)
         out.append(_r("target", True, f"참가 대상: {e['open_to']}"))
     elif not any(e.get(k) for k in ("min_age", "max_age", "students_only", "grades", "majors", "unemployed_only", "other")):

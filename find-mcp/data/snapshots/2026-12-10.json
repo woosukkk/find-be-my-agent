@@ -66,7 +66,7 @@
       "deadline_text": "12/20(일) 24:00",
       "summary": "'AI가 바꾼 나의 일상' 사례를 3분 이내 영상(Before → AI 활용 → After)으로 제출. 대상 200만 원",
       "tags": ["AI", "영상", "활용사례", "상금"],
-      "eligibility": {"team": "solo_ok", "other": ["대한민국 거주자 누구나(국내 거주 외국인 포함), 해외 거주자 불가 — 팀이면 팀원 전원 국내 거주"]},
+      "eligibility": {"team": "solo_ok", "domestic_only": true, "other": ["대한민국 거주자 누구나(국내 거주 외국인 포함), 해외 거주자 불가 — 팀이면 팀원 전원 국내 거주"]},
       "events": [{"name": "본선작 명단 발표", "date": "2026-12-26", "attend": false}, {"name": "결선 발표회·시상식(참석 의무는 공고에 없음)", "date": "2027-01-23", "attend": false}],
       "source": "공식 공고 확인 2026-12-05"
     },

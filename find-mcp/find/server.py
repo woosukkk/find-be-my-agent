@@ -161,7 +161,7 @@ def _profile(profile: dict | None) -> dict:
     for k in ("age", "grade"):
         if k in me:
             me[k] = _num(me[k])
-    for k in ("student", "solo", "employed"):
+    for k in ("student", "solo", "employed", "overseas"):
         if k in me:
             me[k] = _flag(me[k])
     if isinstance(me.get("major"), str):
