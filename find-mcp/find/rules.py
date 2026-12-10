@@ -65,12 +65,17 @@ def check_eligibility(profile: dict, posting: dict) -> dict:
         else:
             out.append(_r("employed", not emp, "미취업자만, " + ("재직 중이라 불가" if emp else "미취업")))
 
+    if (levels := e.get("levels")) and (lv := profile.get("level")):  # 단계를 모르면 아래 원문 문장만 남긴다
+        name = {"high": "고등학생", "univ": "대학생", "grad": "대학원생", "jobseeker": "졸업·취업 준비생", "worker": "직장인"}
+        ok = lv in levels
+        out.append(_r("level", ok, f"대상 {'·'.join(name.get(x, x) for x in levels)}, {name.get(lv, lv)}이라 {'가능' if ok else '불가'}"))
+
     if e.get("domestic_only") and profile.get("overseas"):  # 거주지를 모르면 아래 '직접 확인' 문장만 남긴다
         out.append(_r("residence", False, "국내 거주자만 참가, 해외 거주라 불가"))
 
     if e.get("open_to"):  # 원문에서 확인한 '누구나' 대상(예: 일반인 및 재학생)
         out.append(_r("target", True, f"참가 대상: {e['open_to']}"))
-    elif not any(e.get(k) for k in ("min_age", "max_age", "students_only", "grades", "majors", "unemployed_only", "other")):
+    elif not any(e.get(k) for k in ("min_age", "max_age", "students_only", "grades", "majors", "unemployed_only", "levels", "other")):
         # 대상 조건이 하나도 없으면 '누구나'가 아니라 데이터가 비어 있는 것 — 가능으로 단정하지 않는다
         out.append(_r("target", None, "참가 대상(나이·신분) 조건이 데이터에 없음 — 원문 확인"))
 

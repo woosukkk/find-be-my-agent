@@ -102,12 +102,14 @@ def recommend(profile: dict | None = None, category: str | None = None, query: s
     due: 마감 기간으로 거르기 — today | tomorrow | this_week(이번 주 일요일까지) | this_month | 숫자(오늘부터 N일 안). 마감일 없는 항목은 빠진다.
     sort: deadline(마감) | group(가능성 묶음 → 점수) | score(점수) | free_days(남은 준비일) | need_days(필요 준비일) | title(이름).
     데이터에 없는 기준(예: 상금)은 그 말 그대로 넣으면 brief 첫 줄에 '정렬할 수 없어서 마감순' 안내가 붙는다.
+    as_of: 이용자가 다른 기준 날짜를 말할 때만 YYYY-MM-DD로(기준일이 고정이면 brief 첫 줄에 안내가 붙는다).
+    profile.level: 학교·신분 단계 high(고등학생) | univ(대학생) | grad(대학원생) | jobseeker(졸업·취준생) | worker(직장인).
     profile.cannot: 이용자가 없다·못 한다·안 쓴다고 한 것(예: ["claude-code"], ["영상"], ["오프라인"]) — 공고가 요구하면 '안 돼요'.
     desc: true면 반대로(마감 먼 순, 점수 낮은 순 …). deadline·need_days·title은 기본이 작은 것부터, score·free_days는 큰 것부터.
     항목마다 group(가능성 높음·보통·낮음, 확실히 안 되면 '안 돼요')·score(100점, 막히면 null)·blocked(막힌 이유)·free_days(남은 준비일)·need_days(필요 준비일).
     결과: {as_of(기준일), query_matched, counts(묶음별), sort, brief(답 뼈대 — 그대로 옮긴다), items(각각 line = 답에 쓰는 한 줄, summary·events = 세부 질문의 근거)}.
     """
-    as_of = _day(as_of)
+    asked, as_of = as_of.strip(), _day(as_of)
     cats = [c.strip() for c in (category or "").split(",") if c.strip()] or [None]
     parts = [q.strip() for q in (query or "").split(",") if q.strip()] or [None]
     look = lambda qs: list({p["id"]: p for q in qs for c in cats for p in search(as_of, c, q)}.values())  # noqa: E731
@@ -119,6 +121,9 @@ def recommend(profile: dict | None = None, category: str | None = None, query: s
     if cut:
         found = [p for p in found if p.get("deadline") and p["deadline"][:10] <= cut]
     note = []  # 정해진 안내 문장도 서버가 — 모델이 조건을 보고 붙이지 않게
+    if asked and asked[:10] != as_of:  # 심사용 고정 기준일이면 다른 날짜로는 못 따진다
+        d = date.fromisoformat(as_of)
+        note.append(f"피니는 {d.month}/{d.day}({_WEEK[d.weekday()]}) 기준 공고로만 따질 수 있어서, 그날 기준으로 보여 드릴게요.")
     if not matched:
         note.append(f"저장된 데이터에는 {query} 공고가 없어요. 대신 지금 따져 본 같은 분야 공고예요.")
     if sort not in _SORT:
@@ -209,12 +214,20 @@ def _flag(v):
     return True if t in _YES else False if t in _NO else None
 
 
+_LEVEL_ALIAS = {"고등": "high", "고딩": "high", "high": "high", "대학원": "grad", "석사": "grad", "박사": "grad", "grad": "grad",
+                "대학": "univ", "대딩": "univ", "학부": "univ", "univ": "univ", "졸업": "jobseeker", "취준": "jobseeker",
+                "취업 준비": "jobseeker", "jobseeker": "jobseeker", "직장": "worker", "재직": "worker", "회사": "worker", "worker": "worker"}
+
+
 def _profile(profile: dict | None) -> dict:
     """나이·학년은 숫자로, 재학·혼자·재직은 참/거짓으로, 전공 줄임말은 정식 이름을 덧붙여 — 판정 전에 한 번만."""
     me = dict(profile or {})
     for k in ("age", "grade"):
         if k in me:
             me[k] = _num(me[k])
+    if isinstance(me.get("level"), str):  # 한국어로 와도 같은 값으로
+        lv = me["level"].strip().lower()
+        me["level"] = next((v for k, v in _LEVEL_ALIAS.items() if k in lv), lv)
     for k in ("student", "solo", "employed", "overseas"):
         if k in me:
             me[k] = _flag(me[k])

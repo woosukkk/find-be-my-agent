@@ -249,3 +249,19 @@ def test_fixed_notes_come_from_server():
     assert server.recommend({}, "contest", None, "2026-12-15", sort="상금")["brief"].startswith(
         "상금 기준으로는 정렬할 수 없어서 마감 가까운 순으로 보여 드릴게요.\n12/15(화) 기준으로")
     assert server.recommend({}, "contest", "삼성", "2026-12-15")["brief"].startswith("저장된 데이터에는 삼성 공고가 없어요.")
+
+
+def test_level_blocks_high_schooler_only_when_said():
+    hs = server.recommend({"level": "고등학생", "age": 17}, "contest", "Superb AI", "2026-12-15")["items"][0]
+    assert hs["group"] == "안 돼요" and "고등학생이라 불가" in hs["line"]
+    uni = server.recommend({"level": "대학생"}, "contest", "Superb AI", "2026-12-15")["items"][0]
+    assert uni["group"] != "안 돼요"
+    none = server.recommend({}, "contest", "Superb AI", "2026-12-15")["items"][0]
+    assert "level" not in [r["rule"] for r in none["reasons"]]
+
+
+def test_other_as_of_is_told_when_day_is_pinned(monkeypatch):
+    monkeypatch.setenv("FIND_AS_OF", "2026-12-15")
+    b = server.recommend({}, "contest", None, "2027-03-01")["brief"]
+    assert b.startswith("피니는 12/15(화) 기준 공고로만 따질 수 있어서")
+    assert not server.recommend({}, "contest", None, "2026-12-15")["brief"].startswith("피니는")

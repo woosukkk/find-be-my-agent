@@ -107,7 +107,7 @@ def _rules(card: dict, kind: str, me: dict | None = None, today: str = "") -> di
     # 서버가 모델을 부르지 않을 때(빌더 배포): 사실만 주고, 문장은 부른 쪽(에이전트의 플랫폼 모델)이 쓴다.
     task = _IDEAS.get(card.get("category"), _IDEAS["contest"]) if kind == "ideas" else "사용자의 말에 답한다."
     return {"text": f"이 항목에서 챙길 것\n{items}", "source": "rules", "facts": _card_text(card),
-            "write": task + " facts에 있는 사실(날짜·조건·링크)만 근거로 쓰고, 없는 것은 원문 확인이 필요하다고 쓴다."}
+            "write": task + " 이용자가 개수를 말했으면 그 개수로 쓰고, 개수나 형식을 설명하는 말은 쓰지 않는다. facts에 있는 사실(날짜·조건·링크)만 근거로 쓰고, 없는 것은 원문 확인이 필요하다고 쓴다."}
 
 
 def _me_text(me: dict | None) -> str:

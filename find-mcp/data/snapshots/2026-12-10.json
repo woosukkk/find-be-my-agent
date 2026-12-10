@@ -107,7 +107,7 @@
       "deadline_text": "1/10(일) 참가 신청·팀 빌딩 마감 (시각 23:59는 모음 사이트 기준)",
       "summary": "제조·안전물류·모빌리티 중 택1, Superb AI 플랫폼으로 데이터 구축 → 모델 → 데모",
       "tags": ["AI", "비전", "해커톤"],
-      "eligibility": {"unemployed_only": true, "team": "solo_ok", "other": ["대학(원)생 및 취업 준비생(졸업생 포함) — 현직자 등 일반인 불가"]},
+      "eligibility": {"levels": ["univ", "grad", "jobseeker"], "unemployed_only": true, "team": "solo_ok", "other": ["대학(원)생 및 취업 준비생(졸업생 포함) — 현직자 등 일반인 불가"]},
       "events": [{"name": "산출물 제출 마감", "date": "2027-02-14", "attend": false}, {"name": "최종 발표·시상식(오프라인, 진출팀)", "date": "2027-02-27", "attend": true}],
       "source": "공식 공고 확인 2026-12-05"
     },
@@ -134,7 +134,7 @@
       "deadline_text": "12/16(수) (시각 표기 없음)",
       "summary": "백엔드(Spring·NestJS·FastAPI), SQL, Docker 배포, AI 코딩 도구 활용. 인턴 6개월, 이후 정규직 전환 가능",
       "tags": ["백엔드", "데이터", "인턴", "전환형"],
-      "eligibility": {"majors": ["컴퓨터", "소프트웨어", "컴공"], "other": ["컴퓨터공학 또는 관련 전공 학사 졸업(예정)자, 또는 이에 준하는 지식과 경험 — 재학생 지원 가능 여부는 공고에 없음"]},
+      "eligibility": {"levels": ["univ", "jobseeker"], "majors": ["컴퓨터", "소프트웨어", "컴공"], "other": ["컴퓨터공학 또는 관련 전공 학사 졸업(예정)자, 또는 이에 준하는 지식과 경험 — 재학생 지원 가능 여부는 공고에 없음"]},
       "source": "공식 공고 확인 2026-12-05 (원티드)"
     },
     {
@@ -147,7 +147,7 @@
       "deadline_text": "12/31(목) 23:59",
       "summary": "Python·PyTorch, 논문 구현, RAG·Tool-calling·멀티에이전트 우대. 서류 → 과제 → 1차 면접 → 2차 면접(필요 시). 마곡 오피스",
       "tags": ["AI", "인턴", "전환형", "PyTorch"],
-      "eligibility": {"majors": ["컴퓨터", "소프트웨어", "인공지능", "수학", "통계"], "other": ["관련 분야 학사 이상 전공자(재학·휴학·졸업 모두 가능) 또는 그에 준하는 프로그래밍 역량 — 전공이 달라도 역량으로 지원 가능"]},
+      "eligibility": {"levels": ["univ", "grad", "jobseeker"], "majors": ["컴퓨터", "소프트웨어", "인공지능", "수학", "통계"], "other": ["관련 분야 학사 이상 전공자(재학·휴학·졸업 모두 가능) 또는 그에 준하는 프로그래밍 역량 — 전공이 달라도 역량으로 지원 가능"]},
       "source": "공식 공고 확인 2026-12-05"
     },
     {
@@ -160,7 +160,7 @@
       "deadline_text": "공식 공고엔 마감일 없음 (KAIST 게시판 기준 2027-02-28 23:59, 원문 확인)",
       "summary": "AI 엔지니어·데이터 분석 실습생. 월~금 주 5일, 선택근로제, 기간은 인턴십별로 다름. 우대: 통계·컴퓨터공학 전공",
       "tags": ["AI", "데이터", "인턴"],
-      "eligibility": {"students_only": true, "majors": ["컴퓨터", "인공지능", "소프트웨어"]},
+      "eligibility": {"levels": ["univ", "grad"], "students_only": true, "majors": ["컴퓨터", "인공지능", "소프트웨어"]},
       "source": "공식 공고 확인 2026-12-05 (KAIST 게시판 함께)"
     },
     {
