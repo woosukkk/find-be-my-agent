@@ -36,7 +36,8 @@ from find.rules import GROUPS, _verdict, check_applicability, check_cannot, chec
 mcp = MCPServer(
     "find",
     instructions=(
-        "피니드는 공모전·인턴(지원서)·기술 소식을 모아 사용자 조건으로 판정한다. "
+        "피니드는 관심 분야(공모전·인턴·장학금·교환학생·대외활동 등 사람마다 다름)의 기회를 사용자 조건으로 판정한다. "
+        "저장 데이터의 분야는 recommend, 그 밖의 분야는 discover, 어떤 분야든 붙여 넣은 공고 본문은 analyze_posting — 판정 규칙은 모두 같다. "
         "as_of(YYYY-MM-DD)가 같으면 결과도 같다(비우면 서버 기준일). 판정(check) 전에는 사용할 프로필을 사용자에게 "
         "'이 정보로 판정할게요'로 확인받고, 빠진 항목만 물어본다. 프로필은 서버에 저장되지 않는다."
     ),
@@ -339,9 +340,9 @@ def _memo(kind: str, key: list, make, keep):
 @mcp.tool()
 # profile은 dict | None으로 둔다: 빌더(Langflow) 어댑터가 필수 object 인자는 키를 버리고 빈 {}로 넘긴다(2026-12-09 확인).
 def analyze_posting(text: str, profile: dict | None = None, as_of: str = "") -> dict:
-    """붙여 넣은 공고 본문(또는 링크가 든 글)을 고정 스키마로 추출해 바로 판정한다. 결과 모양은 check와 같고, brief(답 전체 — 그대로 옮긴다)가 붙는다.
+    """붙여 넣은 공고 본문(어떤 분야든, 또는 링크가 든 글)을 고정 스키마로 추출해 바로 판정한다. 결과 모양은 check와 같고, brief(답 전체 — 그대로 옮긴다)가 붙는다.
 
-    Claude가 있으면 Claude로 추출(같은 본문이면 같은 결과), 없으면 정규식 규칙으로 추출(source로 구분).
+    개발 환경에서 모델이 있으면 모델로, 운영(외부 모델 없음)에서는 정규식 규칙으로 추출(source로 구분). 같은 본문이면 같은 결과.
     """
     as_of = _day(as_of)
     rest = re.sub(r"https?://\S+", "", text).strip()
@@ -387,13 +388,14 @@ def assist(card: dict | None = None, kind: str = "checklist", message: str = "",
 @mcp.tool()
 def discover(query: str, as_of: str = "", sources: list[str] | None = None, profile: dict | None = None, about: str = "",
              known: list[dict] | None = None) -> dict:
-    """정해진 출처가 없는 관심 분야(예: 교환학생)의 공고를 웹에서 찾는다.
+    """저장 데이터 밖의 관심 분야(예: 장학금·교환학생·대외활동)의 공고를 웹 결과에서 찾는다.
 
     profile의 학교·전공·학년으로 그 사람이 지원할 수 있는 것 위주로 찾고(나이·일정은 쓰지 않음),
     about은 그 분야 기준('무엇: …'·'왜: …'·'조건: …'·'빼기: …' 줄) — 있으면 그 기준에 맞는 것만. sources(링크)를 주면 그 사이트 위주로. found_sources는 그 분야의 공식 공지 페이지 — 저장해 두고 다음에 sources로 넘긴다.
     같은 (query, sources, 학교·전공·학년, as_of)면 저장된 결과를 그대로 돌려준다. profile을 주면 판정까지 해서 brief(답 전체)를 붙인다.
     known은 이 분야에 이미 있는 카드 [{title, url}] — 같은 공고를 다른 링크로 찾으면 그 링크로 맞춰 중복 카드를 막는다.
-    웹 찾기는 1~2분 걸린다. 25초 안에 못 끝나면 status="searching"을 돌려주니 같은 인자로 다시 부르면 이어서 결과를 받는다.
+    운영(FIND_OFFLINE=1)에서는 기준일에 찾아 저장해 둔 결과만 돌려주고, 없으면 공고 본문을 붙여 달라고 안내한다.
+    개발 환경에서 새로 찾을 때는 1~2분 걸린다. 25초 안에 못 끝나면 status="searching"을 돌려주니 같은 인자로 다시 부르면 이어서 결과를 받는다.
     """
     day = _day(as_of)
     pinned = bool(os.environ.get("FIND_AS_OF"))  # 심사 모드: 주제어만으로 저장·조회 — 같은 질문이면 늘 같은 공고 목록
