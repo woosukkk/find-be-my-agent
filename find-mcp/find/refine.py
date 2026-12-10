@@ -92,7 +92,7 @@ def _deadline(lines: list[str], as_of: str) -> tuple[str | None, str | None]:
 
 
 # 한 줄로 붙여도 제목이 본문 전체가 되지 않게, 이 말들 앞에서 자른다
-_TITLE_CUT = re.compile(r"\s+(?:접수|마감|참가\s*자격|지원\s*자격|모집\s*기간|기간|주최|https?://)")
+_TITLE_CUT = re.compile(r"\s+/|\s+(?:접수|마감|참가\s*자격|지원\s*자격|모집\s*기간|기간|주최|https?://)")
 
 
 def _title(first_line: str) -> str:
@@ -122,8 +122,10 @@ def refine_rules(text: str, as_of: str) -> dict:
         e["team"] = "team_required"
         if team_n:
             e["min_team"] = int(team_n.group(1))
-    else:
-        e["team"] = "solo_ok" if "개인" in text else None
+    elif "개인" in text:
+        e["team"] = "solo_ok"
+    elif re.search(r"팀|공모전|해커톤|대회|경진", text):  # 팀으로 나갈 수 있는 행사에서만 '팀 조건 확인'을 묻는다(장학금·봉사 등은 묻지 않음)
+        e["team"] = None
 
     return {
         "id": _id(text), "category": "contest" if category == "none" else category,

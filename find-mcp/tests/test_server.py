@@ -275,3 +275,9 @@ def test_tech_list_without_deadlines_does_not_claim_deadline_order():
 def test_closing_does_not_ask_for_info_only_blocked_items_need():
     b = server.recommend({"level": "고등학생"}, "contest", "Superb AI", "2026-12-15")["brief"]
     assert "취업 여부" not in b
+
+
+def test_pasted_scholarship_has_clean_title_and_no_team_question():
+    b = server.analyze_posting("2027 OO재단 장학생 모집 / 대상: 4년제 대학 2~4학년 재학생 / 접수 2027.1.5까지",
+                               {"age": 21, "student": True}, "2026-12-15")["brief"]
+    assert "2027 OO재단 장학생 모집:" in b and "팀 구성" not in b

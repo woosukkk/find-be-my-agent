@@ -47,7 +47,7 @@ def test_age_range_is_read_both_ends():
 
 def test_unknown_conditions_stay_unknown():
     p = refine_rules("세미나 안내", as_of="2026-12-10")
-    assert p["deadline"] is None and p["eligibility"] == {"team": None}
+    assert p["deadline"] is None and p["eligibility"] == {}  # 팀 행사가 아니면 팀 조건을 묻지 않는다
 
 
 class FakeClaude:
