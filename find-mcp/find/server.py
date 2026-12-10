@@ -31,7 +31,7 @@ from find.discover import DISCOVER_DIR, _topic, discover as _discover, load_disc
 from find.llm import default_client
 from find.profile import extract_profile as _extract_profile
 from find.refine import refine
-from find.rules import GROUPS, check_applicability, check_conflicts, check_eligibility, score
+from find.rules import GROUPS, _verdict, check_applicability, check_cannot, check_conflicts, check_eligibility, score
 
 mcp = MCPServer(
     "find",
@@ -101,6 +101,8 @@ def recommend(profile: dict | None = None, category: str | None = None, query: s
     query: 공고 이름의 핵심 단어(별칭 포함). 공고 여러 개는 쉼표로(예: "AI 불씨, 생성형 AI"). 맞는 항목이 없으면 query 없이 그 분야 전체를 돌려주고 query_matched=false.
     due: 마감 기간으로 거르기 — today | tomorrow | this_week(이번 주 일요일까지) | this_month | 숫자(오늘부터 N일 안). 마감일 없는 항목은 빠진다.
     sort: deadline(마감) | group(가능성 묶음 → 점수) | score(점수) | free_days(남은 준비일) | need_days(필요 준비일) | title(이름).
+    데이터에 없는 기준(예: 상금)은 그 말 그대로 넣으면 brief 첫 줄에 '정렬할 수 없어서 마감순' 안내가 붙는다.
+    profile.cannot: 이용자가 없다·못 한다·안 쓴다고 한 것(예: ["claude-code"], ["영상"], ["오프라인"]) — 공고가 요구하면 '안 돼요'.
     desc: true면 반대로(마감 먼 순, 점수 낮은 순 …). deadline·need_days·title은 기본이 작은 것부터, score·free_days는 큰 것부터.
     항목마다 group(가능성 높음·보통·낮음, 확실히 안 되면 '안 돼요')·score(100점, 막히면 null)·blocked(막힌 이유)·free_days(남은 준비일)·need_days(필요 준비일).
     결과: {as_of(기준일), query_matched, counts(묶음별), sort, brief(답 뼈대 — 그대로 옮긴다), items(각각 line = 답에 쓰는 한 줄, summary·events = 세부 질문의 근거)}.
@@ -116,12 +118,19 @@ def recommend(profile: dict | None = None, category: str | None = None, query: s
     cut = _cutoff(as_of, due)
     if cut:
         found = [p for p in found if p.get("deadline") and p["deadline"][:10] <= cut]
-    sort = sort if sort in _SORT else "deadline"
+    note = []  # 정해진 안내 문장도 서버가 — 모델이 조건을 보고 붙이지 않게
+    if not matched:
+        note.append(f"저장된 데이터에는 {query} 공고가 없어요. 대신 지금 따져 본 같은 분야 공고예요.")
+    if sort not in _SORT:
+        note.append(f"{sort} 기준으로는 정렬할 수 없어서 마감 가까운 순으로 보여 드릴게요." if str(sort).strip() else "")
+        sort = "deadline"
     items = _rank(check(profile or {}, [p["id"] for p in found], as_of), sort, desc)
     label = "·".join(_KIND.get(c or "", "항목") for c in cats)
     if cut:
         label = f"{int(cut[5:7])}/{int(cut[8:])}까지 마감인 {label}"
-    return {"as_of": as_of, "query_matched": matched, "sort": sort, **_brief(as_of, label, items, sort, desc), "items": items}
+    b = _brief(as_of, label, items, sort, desc)
+    b["brief"] = "\n".join([*(n for n in note if n), b["brief"]])
+    return {"as_of": as_of, "query_matched": matched, "sort": sort, **b, "items": items}
 
 
 def _cutoff(as_of: str, due: str) -> str:
@@ -237,6 +246,8 @@ def _judge(profile: dict, p: dict, as_of: str) -> dict:
     profile = _profile(profile)
     judge = check_applicability if _JUDGE.get(p["category"]) == "applicability" else check_eligibility
     judged, conflicts = judge(profile, p), check_conflicts(profile, [p], as_of)
+    if no := check_cannot(profile, p):  # 없다·못 한다고 한 것 — 분야와 상관없이 같은 규칙
+        judged = _verdict(judged["reasons"] + no)
     c = {**{k: p.get(k) for k in _BRIEF}, "deadline_label": _deadline_label(p), "d_day": _d_day(p, as_of),
          **judged, "conflicts": conflicts,
          **score(profile, p, judged, conflicts, as_of)}

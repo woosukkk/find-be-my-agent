@@ -233,3 +233,19 @@ def test_tool_the_user_says_they_lack_blocks_tech_item():
     r = server.recommend({"env": {"missing": ["Claude Code"]}}, "tech", None, "2026-12-15")
     blocked = {c["id"] for c in r["items"] if c["group"] == "안 돼요"}
     assert "tech-claude-code-setup" in blocked and "tech-scrapling" not in blocked
+
+
+def test_cannot_is_one_rule_for_every_category():
+    no_video = server.recommend({"cannot": ["영상"]}, "contest", "AI 불씨", "2026-12-15")["items"][0]
+    assert no_video["group"] == "안 돼요" and "영상 필요" in no_video["line"]
+    offline = server.recommend({"cannot": ["오프라인"]}, "contest", "Superb AI", "2026-12-15")["items"][0]
+    assert offline["group"] == "안 돼요"
+    node = {c["id"]: c["group"] for c in server.recommend({"cannot": ["노드"]}, "tech", None, "2026-12-15")["items"]}
+    assert node["tech-react-bits"] == "안 돼요" and node["tech-scrapling"] != "안 돼요"
+    assert server.recommend({"cannot": ["맥"]}, "tech", "Superpowers", "2026-12-15")["items"][0]["group"] != "안 돼요"  # 여러 OS 지원
+
+
+def test_fixed_notes_come_from_server():
+    assert server.recommend({}, "contest", None, "2026-12-15", sort="상금")["brief"].startswith(
+        "상금 기준으로는 정렬할 수 없어서 마감 가까운 순으로 보여 드릴게요.\n12/15(화) 기준으로")
+    assert server.recommend({}, "contest", "삼성", "2026-12-15")["brief"].startswith("저장된 데이터에는 삼성 공고가 없어요.")

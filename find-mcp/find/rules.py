@@ -111,10 +111,7 @@ def check_applicability(profile: dict, posting: dict) -> dict:
     if q.get("runtimes"):
         missing = [x for x in q["runtimes"] if x not in (env.get("runtimes") or [])]
         need = ", ".join(q["runtimes"])
-        lacks = {str(x).strip().lower().replace(" ", "-") for x in env.get("missing") or []}  # "없다·안 쓴다"고 말한 것
-        if no := [x for x in q["runtimes"] if x.lower() in lacks]:
-            out.append(_r("runtime", False, f"필요 {need} — {', '.join(no)} 없다고 함"))
-        elif missing:
+        if missing:
             out.append(_r("runtime", None, f"필요 {need} — {', '.join(missing)} 설치 필요"))
         else:
             out.append(_r("runtime", True, f"필요 {need}, 이미 있음"))
@@ -131,6 +128,38 @@ def check_applicability(profile: dict, posting: dict) -> dict:
     out.append(_r("license", None, "라이선스 정보 없음 — 원문 확인") if not lic else _r("license", True, f"라이선스 {lic}"))
 
     return _verdict(out)
+
+
+# 이용자가 "없다·못 한다·안 쓴다"고 한 말 → 공고에서 찾을 말들. 목록에 없는 말은 그 말 그대로 찾는다.
+CANNOT_ALIAS = {"claude-code": ("claude-code", "claude code"), "클로드코드": ("claude-code", "claude code"),
+                "node": ("node",), "노드": ("node",), "python": ("python", "파이썬"), "파이썬": ("python", "파이썬"),
+                "git": ("git",), "깃": ("git",), "mac": ("macos",), "맥": ("macos",), "macos": ("macos",),
+                "windows": ("windows",), "윈도우": ("windows",), "linux": ("linux",), "리눅스": ("linux",),
+                "영상": ("영상",), "video": ("영상",), "오프라인": ("오프라인",), "offline": ("오프라인",),
+                "팀": ("팀 필수", "team_required"), "발표": ("발표회", "최종 발표")}
+
+
+def check_cannot(profile: dict, posting: dict) -> list[dict]:
+    """profile['cannot'](없다·못 한다고 한 것)이 공고가 요구하는 것과 겹치면 탈락 근거를 낸다.
+    보는 곳: 기술의 실행 조건(OS·런타임), 공고 요약·제목, 참석해야 하는 일정, 자격 문구, 팀 필수 여부."""
+    said = [str(x).strip() for x in [*(profile.get("cannot") or []), *((profile.get("env") or {}).get("missing") or [])] if str(x).strip()]
+    if not said:
+        return []
+    q, e = posting.get("requirements") or {}, posting.get("eligibility") or {}
+    need = [*(x.lower() for x in q.get("runtimes") or [])]
+    if q.get("os") and len(q["os"]) == 1:  # 한 OS에서만 되는 것만 — 여러 OS 지원이면 '맥 없음'은 상관없다
+        need.append(q["os"][0].lower())
+    text = " ".join([posting.get("title") or "", posting.get("summary") or "", *(e.get("other") or []),
+                     *(ev["name"] for ev in posting.get("events") or [] if ev.get("attend"))]).lower()
+    if e.get("team") == "team_required":
+        text += " team_required 팀 필수"
+    out = []
+    for w in dict.fromkeys(said):
+        key = w.lower().replace(" ", "")
+        words = CANNOT_ALIAS.get(key) or CANNOT_ALIAS.get(w.lower()) or (w.lower(),)
+        if any(x in need for x in words) or any(x in text for x in words):
+            out.append(_r("cannot", False, f"{w} 필요 — 없다·못 한다고 함"))
+    return out
 
 
 def _day(s: str) -> date:
