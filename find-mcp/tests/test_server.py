@@ -191,3 +191,10 @@ def test_object_args_are_optional_so_the_builder_keeps_their_keys():
         for name, prop in t.input_schema.get("properties", {}).items():
             if prop.get("type") == "object":
                 raise AssertionError(f"{t.name}.{name}는 dict | None = None 이어야 한다")
+
+
+def test_short_hecto_name_and_bare_link_and_career():
+    assert server.recommend({}, "contest", "헥토 챌린지", "2026-12-15")["query_matched"]
+    assert server.analyze_posting("이 링크 공고 봐줘 https://example.com/contest/123", {}, "2026-12-15")["items"] == []
+    r = server.analyze_posting("ML 엔지니어 인턴\n자격: 관련 경력 3년 이상\n마감: 2027.01.10", {}, "2026-12-15")
+    assert "관련 경력 3년 이상" in r["brief"]

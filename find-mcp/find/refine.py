@@ -115,6 +115,8 @@ def refine_rules(text: str, as_of: str) -> dict:
         e["min_age"], e["max_age"] = int(m.group(1)), int(m.group(2))
     if "재학생" in text:
         e["students_only"] = True
+    if m := re.search(r"경력\s*(\d+)\s*년\s*이상", text):  # 프로필에 경력이 없어 사람이 확인
+        e["other"] = [f"관련 경력 {m.group(1)}년 이상"]
     team_n = re.search(r"(\d+)\s*인\s*이상\s*팀", text)
     if team_n or re.search(r"팀\s*(?:구성\s*)?필수", text):
         e["team"] = "team_required"

@@ -137,3 +137,11 @@ def test_pinned_mode_same_list_for_reworded_query_and_other_profiles(tmp_path):
     fresh = FakeClaude([url], [])
     discover("장학금", AS_OF, client=fresh, store_dir=tmp_path, context={"school": "서울대"})  # 앱(비고정)은 사람마다 따로 찾는다
     assert fresh.calls
+
+
+def test_pinned_mode_finds_stored_topic_for_wider_or_narrower_query(tmp_path):
+    day = tmp_path / AS_OF
+    day.mkdir()
+    (day / "x.json").write_text('{"query": "교환학생", "sources": [], "items": [{"id": "a"}]}', encoding="utf-8")
+    assert discover("해외 교환학생 프로그램", AS_OF, store_dir=tmp_path, pinned=True)["items"] == [{"id": "a"}]
+    assert discover("영화", AS_OF, store_dir=tmp_path, pinned=True)["items"] == []

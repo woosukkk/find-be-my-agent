@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout
@@ -262,6 +263,10 @@ def analyze_posting(text: str, profile: dict | None = None, as_of: str = "") -> 
     Claude가 있으면 Claude로 추출(같은 본문이면 같은 결과), 없으면 정규식 규칙으로 추출(source로 구분).
     """
     as_of = _day(as_of)
+    rest = re.sub(r"https?://\S+", "", text).strip()
+    if "http" in text and len(rest) < 30 and not re.search(r"\d", rest):  # 링크만 왔다 — 내용 없이 판정하지 않는다
+        return {"brief": "링크만으로는 공고 내용을 열어 볼 수 없어요. 공고 본문(마감·참가 자격 부분)을 복사해 붙여 주시면 바로 따져 드릴게요.",
+                "items": []}
     p = _memo("posting", [text.strip(), as_of], lambda: refine(text, as_of, client=default_client()), lambda p: p["source"] == "llm")
     c = _judge(profile or {}, p, as_of)
     return {**c, "source": p["source"], **_brief(as_of, "붙여 넣은 공고", [c])}

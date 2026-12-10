@@ -219,6 +219,13 @@ def discover(query: str, as_of: str, sources: list[str] | None = None, client=No
     path = store_dir / as_of / f"{_key(_topic(query), sources) if pinned else _key(query, sources, who, about)}.json"
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
+    if pinned:  # "해외 교환학생"·"교환학생" — 한쪽 주제어가 다른 쪽에 다 들어 있으면 같은 분야로 본다
+        want = set(_topic(query).split())
+        for f in sorted((store_dir / as_of).glob("*.json")):
+            d = json.loads(f.read_text(encoding="utf-8"))
+            have = set(_topic(d.get("query", "")).split())
+            if d.get("items") and sorted(d.get("sources") or []) == sorted(sources) and (want <= have or have <= want):
+                return d
     if client is None:
         return {"query": query, "sources": sources, "as_of": as_of, "items": [], "note": "이 분야는 미리 찾아 둔 공고가 없어서 지금은 웹에서 찾지 못해요"}
     found, seen = _web(client, query, as_of, sources, who, about)
