@@ -111,6 +111,8 @@ def refine_rules(text: str, as_of: str) -> dict:
         e["min_age"] = int(m.group(1))
     if m := re.search(r"(\d{2})\s*세\s*(?:이하|까지)", text):
         e["max_age"] = int(m.group(1))
+    if m := re.search(r"(?<![\d.])(\d{2})\s*세?\s*[~\-–]\s*(\d{2})\s*세", text):
+        e["min_age"], e["max_age"] = int(m.group(1)), int(m.group(2))
     if "재학생" in text:
         e["students_only"] = True
     team_n = re.search(r"(\d+)\s*인\s*이상\s*팀", text)

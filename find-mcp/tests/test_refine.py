@@ -39,6 +39,12 @@ def test_month_day_without_year_uses_next_occurrence():
     assert p["category"] == "job" and p["eligibility"]["team"] == "solo_ok"
 
 
+def test_age_range_is_read_both_ends():
+    for s in ("만 19~29세 청년", "19세 ~ 29세", "19-29세"):
+        e = refine_rules(f"청년 공모전\n참가 자격: {s}", as_of="2026-12-10")["eligibility"]
+        assert (e["min_age"], e["max_age"]) == (19, 29), s
+
+
 def test_unknown_conditions_stay_unknown():
     p = refine_rules("세미나 안내", as_of="2026-12-10")
     assert p["deadline"] is None and p["eligibility"] == {"team": None}
